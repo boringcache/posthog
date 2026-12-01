@@ -5,7 +5,6 @@ pilot="$GITHUB_WORKSPACE/.github/posthog-hobby-pilot"
 mkdir -p "$RUNNER_TEMP/posthog-hobby"
 cd "$RUNNER_TEMP/posthog-hobby"
 cp "$pilot"/{bootstrap-docker.sh,prepare-installer.sh,prepare-smoke.sh,smoke-local.py,install-hobby.sh} .
-worker_binary=$(command -v boringcache)
 
 cat > .boringcache.toml <<EOF
 workspace = "$BC_WORKSPACE"
@@ -33,7 +32,6 @@ fallback = "fail"
 "boringcache:purpose" = "posthog-github-pilot"
 
 [remotes.aws.worker]
-binary = "$worker_binary"
 timeout-seconds = 5400
 EOF
 

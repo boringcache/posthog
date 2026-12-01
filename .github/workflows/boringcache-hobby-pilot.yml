@@ -10,11 +10,10 @@ permissions: {}
 
 jobs:
   seed:
-    if: github.repository == 'gauravtiwari/posthog' && github.ref == 'refs/heads/boringcache-hobby-pilot'
+    if: github.repository_id == '1479482220' && github.ref == 'refs/heads/boringcache-hobby-pilot'
     uses: ./.github/workflows/boringcache-hobby-run.yml
     with:
       seed: true
-    secrets: inherit
     permissions:
       contents: read
       id-token: write
@@ -35,7 +34,6 @@ jobs:
     with:
       revision: ${{ matrix.revision }}
       digest: ${{ matrix.digest }}
-    secrets: inherit
     permissions:
       contents: read
       id-token: write

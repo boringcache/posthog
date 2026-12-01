@@ -13,7 +13,7 @@ on:
 
 jobs:
   hobby:
-    if: github.repository == 'gauravtiwari/posthog' && github.ref == 'refs/heads/boringcache-hobby-pilot'
+    if: github.repository_id == '1479482220' && github.ref == 'refs/heads/boringcache-hobby-pilot'
     runs-on: ubuntu-24.04
     environment: posthog-hobby-pilot
     timeout-minutes: 100
@@ -40,7 +40,6 @@ jobs:
           AWS_CREDENTIAL_EXPIRATION: ${{ fromJSON(steps.aws.outputs.expiration) }}
           BC_WORKSPACE: ${{ vars.POSTHOG_PILOT_WORKSPACE }}
           SUBNET: ${{ vars.POSTHOG_PILOT_SUBNET }}
-          BORINGCACHE_SAVE_TOKEN: ${{ secrets.POSTHOG_PILOT_SAVE_TOKEN }}
         run: bash .github/posthog-hobby-pilot/run.sh seed
       - name: Restore the installer and run PostHog's smoke checks
         if: '!inputs.seed'
@@ -48,7 +47,6 @@ jobs:
           AWS_CREDENTIAL_EXPIRATION: ${{ fromJSON(steps.aws.outputs.expiration) }}
           BC_WORKSPACE: ${{ vars.POSTHOG_PILOT_WORKSPACE }}
           SUBNET: ${{ vars.POSTHOG_PILOT_SUBNET }}
-          BORINGCACHE_RESTORE_TOKEN: ${{ secrets.POSTHOG_PILOT_RESTORE_TOKEN }}
           REVISION: ${{ inputs.revision }}
           DIGEST: ${{ inputs.digest }}
         run: bash .github/posthog-hobby-pilot/run.sh "$REVISION" "$DIGEST"

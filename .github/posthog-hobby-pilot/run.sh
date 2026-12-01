@@ -38,12 +38,14 @@ EOF
 git init --quiet
 git add .boringcache.toml ./*.sh smoke-local.py
 if [[ "${1:-}" == seed ]]; then
-  boringcache run --remote aws --profile hobby --tracked-only --no-git --write --fail-on-cache-error -- sh prepare-installer.sh
+  boringcache ci run --oidc-provider github-actions --fail-on-cache-error -- \
+    boringcache run --remote aws --profile hobby --tracked-only --no-git --write --fail-on-cache-error -- sh prepare-installer.sh
 else
   revision=${1:?Missing PostHog revision}
   digest=${2:?Missing image digest}
   start=$SECONDS
-  boringcache run --remote aws --profile hobby --tracked-only --no-git --read-only \
+  boringcache ci run --oidc-provider github-actions --fail-on-cache-error -- \
+    boringcache run --remote aws --profile hobby --tracked-only --no-git --read-only \
     --fail-on-cache-error --fail-on-cache-miss -- sh install-hobby.sh "$revision" "$digest"
   printf -- '- PostHog %s finished on m8i.2xlarge in %ss.\n' "$revision" "$((SECONDS - start))" >> "$GITHUB_STEP_SUMMARY"
 fi

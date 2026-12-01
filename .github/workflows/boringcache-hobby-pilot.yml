@@ -1,0 +1,41 @@
+name: BoringCache Hobby pilot
+
+on:
+  push:
+    branches: [boringcache-hobby-pilot]
+    paths: ['.github/workflows/boringcache-hobby-pilot.yml', '.github/workflows/boringcache-hobby-run.yml', '.github/actions/posthog-pilot-aws/**', '.github/posthog-hobby-pilot/**']
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  seed:
+    if: github.repository == 'gauravtiwari/posthog' && github.ref == 'refs/heads/boringcache-hobby-pilot'
+    uses: ./.github/workflows/boringcache-hobby-run.yml
+    with:
+      seed: true
+    secrets: inherit
+    permissions:
+      contents: read
+      id-token: write
+
+  smoke:
+    needs: seed
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - revision: f2ff2b5644f9fda134e669ae30c1002616452fab
+            digest: sha256:a61537b7e0aadeeea9e197e88d243d8e610883cd675f0ae898688e1c3b0dbc50
+          - revision: 2a33e8053920b261270ec1b01bd764f4cb89e47e
+            digest: sha256:d24e1b9df05fbcc4dba5a4e45669f3df72bede78c25e457c2ac9164f5eeaa06e
+          - revision: db875a144daf1ff77e49076a2eec9ea889d3910b
+            digest: sha256:d62d33ee104edbf93b5dcb23b10df404e9644e3ae5c22c69ff68c476ff3718f2
+    uses: ./.github/workflows/boringcache-hobby-run.yml
+    with:
+      revision: ${{ matrix.revision }}
+      digest: ${{ matrix.digest }}
+    secrets: inherit
+    permissions:
+      contents: read
+      id-token: write

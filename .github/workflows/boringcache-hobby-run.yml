@@ -1,0 +1,59 @@
+name: Run the Hobby pilot
+
+on:
+  workflow_call:
+    inputs:
+      revision:
+        type: string
+      digest:
+        type: string
+      seed:
+        type: boolean
+        default: false
+
+jobs:
+  hobby:
+    if: github.repository == 'gauravtiwari/posthog' && github.ref == 'refs/heads/boringcache-hobby-pilot'
+    runs-on: ubuntu-24.04
+    environment: posthog-hobby-pilot
+    timeout-minutes: 100
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      SECURITY_GROUP: ${{ vars.POSTHOG_PILOT_SECURITY_GROUP }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            .github/actions/posthog-pilot-aws
+            .github/posthog-hobby-pilot
+      - uses: ./.github/actions/posthog-pilot-aws
+        id: aws
+        with:
+          role: ${{ vars.POSTHOG_PILOT_ROLE }}
+          security-group: ${{ env.SECURITY_GROUP }}
+      - name: Publish the checksum-verified installer
+        if: inputs.seed
+        env:
+          AWS_CREDENTIAL_EXPIRATION: ${{ fromJSON(steps.aws.outputs.expiration) }}
+          BC_WORKSPACE: ${{ vars.POSTHOG_PILOT_WORKSPACE }}
+          SUBNET: ${{ vars.POSTHOG_PILOT_SUBNET }}
+          BORINGCACHE_SAVE_TOKEN: ${{ secrets.POSTHOG_PILOT_SAVE_TOKEN }}
+        run: bash .github/posthog-hobby-pilot/run.sh seed
+      - name: Restore the installer and run PostHog's smoke checks
+        if: '!inputs.seed'
+        env:
+          AWS_CREDENTIAL_EXPIRATION: ${{ fromJSON(steps.aws.outputs.expiration) }}
+          BC_WORKSPACE: ${{ vars.POSTHOG_PILOT_WORKSPACE }}
+          SUBNET: ${{ vars.POSTHOG_PILOT_SUBNET }}
+          BORINGCACHE_RESTORE_TOKEN: ${{ secrets.POSTHOG_PILOT_RESTORE_TOKEN }}
+          REVISION: ${{ inputs.revision }}
+          DIGEST: ${{ inputs.digest }}
+        run: bash .github/posthog-hobby-pilot/run.sh "$REVISION" "$DIGEST"
+      - name: Remove runner SSH access
+        if: always() && steps.aws.outputs.rule != ''
+        env:
+          RULE: ${{ steps.aws.outputs.rule }}
+        run: aws ec2 revoke-security-group-ingress --group-id "$SECURITY_GROUP" --security-group-rule-ids "$RULE"

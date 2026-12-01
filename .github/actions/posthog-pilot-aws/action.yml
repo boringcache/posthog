@@ -1,0 +1,53 @@
+name: Set up the PostHog AWS pilot
+description: Install BoringCache and give this runner SSH access to the pilot workers.
+inputs:
+  role:
+    description: AWS launch role ARN
+    required: true
+  security-group:
+    description: Worker SSH security group
+    required: true
+outputs:
+  expiration:
+    description: AWS session expiration
+    value: ${{ steps.aws.outputs.aws-expiration }}
+  rule:
+    description: Security group rule to remove after this job
+    value: ${{ steps.ssh.outputs.rule }}
+runs:
+  using: composite
+  steps:
+    - name: Install BoringCache
+      shell: bash
+      run: |
+        asset=boringcache-linux-musl-amd64
+        curl -fsSL --retry 3 "https://github.com/boringcache/cli/releases/download/v1.50.0/$asset" -o "$RUNNER_TEMP/$asset"
+        printf '%s  %s\n' a024a1c479120a78ed5d1af8f74d5e67cf588fbd44db7d42d12ef75f05d49ed8 "$RUNNER_TEMP/$asset" | sha256sum --check
+        mkdir -p "$RUNNER_TEMP/posthog-pilot-bin"
+        install -m 0755 "$RUNNER_TEMP/$asset" "$RUNNER_TEMP/posthog-pilot-bin/boringcache"
+        echo "$RUNNER_TEMP/posthog-pilot-bin" >> "$GITHUB_PATH"
+    - name: Assume the AWS launch role
+      id: aws
+      uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
+      with:
+        aws-region: us-east-1
+        role-to-assume: ${{ inputs.role }}
+        role-duration-seconds: 7200
+        role-session-name: posthog-${{ github.run_id }}-${{ github.run_attempt }}
+        output-credentials: true
+        unset-current-credentials: true
+        translate-env-variables: false
+    - name: Allow SSH from the runner
+      id: ssh
+      shell: bash
+      env:
+        SECURITY_GROUP: ${{ inputs.security-group }}
+      run: |
+        ip=$(curl -4fsSL --retry 3 https://checkip.amazonaws.com)
+        cidr=$(python3 -c 'import ipaddress, sys; print(f"{ipaddress.IPv4Address(sys.argv[1])}/32")' "$ip")
+        permissions=$(jq -nc --arg cidr "$cidr" --arg name "posthog-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-$GITHUB_JOB" \
+          '[{IpProtocol:"tcp",FromPort:22,ToPort:22,IpRanges:[{CidrIp:$cidr,Description:$name}]}]')
+        rule=$(aws ec2 authorize-security-group-ingress --group-id "$SECURITY_GROUP" --ip-permissions "$permissions" \
+          --query 'SecurityGroupRules[0].SecurityGroupRuleId' --output text)
+        test -n "$rule" && test "$rule" != None
+        echo "rule=$rule" >> "$GITHUB_OUTPUT"

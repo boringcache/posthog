@@ -22,6 +22,7 @@ jobs:
       id-token: write
     env:
       SECURITY_GROUP: ${{ vars.POSTHOG_PILOT_SECURITY_GROUP }}
+      BC_WORKSPACE: ${{ vars.POSTHOG_PILOT_WORKSPACE }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -29,6 +30,32 @@ jobs:
           sparse-checkout: |
             .github/actions/posthog-pilot-aws
             .github/posthog-hobby-pilot
+      - name: Select the Hobby installer cache
+        run: |
+          mkdir -p "$RUNNER_TEMP/posthog-cache-check"
+          cat > "$RUNNER_TEMP/posthog-cache-check/.boringcache.toml" <<EOF
+          workspace = "$BC_WORKSPACE"
+
+          [entries.hobby-installer]
+          tag = "posthog-hobby-installer-20261127-ubuntu-24-x86_64"
+          path = ".cache/hobby-installer"
+          no-platform = true
+
+          [profiles.pilot]
+          entries = ["hobby-installer"]
+          EOF
+      - name: Check the installer cache and install BoringCache
+        uses: boringcache/one@6b680206950cc926444c045302370653fae538f1 # v1.50.0
+        with:
+          cli-version: v1.50.0
+          cli-platform: linux-musl-amd64
+          mode: archive
+          cache-profiles: pilot
+          lookup-only: true
+          save: never
+          trust-policy: auto
+          fail-on-cache-error: true
+          working-directory: ${{ runner.temp }}/posthog-cache-check
       - uses: ./.github/actions/posthog-pilot-aws
         id: aws
         with:
@@ -38,14 +65,12 @@ jobs:
         if: inputs.seed
         env:
           AWS_CREDENTIAL_EXPIRATION: ${{ fromJSON(steps.aws.outputs.expiration) }}
-          BC_WORKSPACE: ${{ vars.POSTHOG_PILOT_WORKSPACE }}
           SUBNET: ${{ vars.POSTHOG_PILOT_SUBNET }}
         run: bash .github/posthog-hobby-pilot/run.sh seed
       - name: Restore the installer and run PostHog's smoke checks
         if: '!inputs.seed'
         env:
           AWS_CREDENTIAL_EXPIRATION: ${{ fromJSON(steps.aws.outputs.expiration) }}
-          BC_WORKSPACE: ${{ vars.POSTHOG_PILOT_WORKSPACE }}
           SUBNET: ${{ vars.POSTHOG_PILOT_SUBNET }}
           REVISION: ${{ inputs.revision }}
           DIGEST: ${{ inputs.digest }}

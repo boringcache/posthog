@@ -1,12 +1,12 @@
 name: Set up the PostHog AWS pilot
-description: Install BoringCache and give this runner SSH access to the pilot workers.
+description: Give this runner SSH access to the pilot workers.
 inputs:
   role:
     description: AWS launch role ARN
-    required: false
+    required: true
   security-group:
     description: Worker SSH security group
-    required: false
+    required: true
 outputs:
   expiration:
     description: AWS session expiration
@@ -17,17 +17,7 @@ outputs:
 runs:
   using: composite
   steps:
-    - name: Install BoringCache
-      shell: bash
-      run: |
-        asset=boringcache-linux-musl-amd64
-        curl -fsSL --retry 3 "https://github.com/boringcache/cli/releases/download/v1.50.0/$asset" -o "$RUNNER_TEMP/$asset"
-        printf '%s  %s\n' a024a1c479120a78ed5d1af8f74d5e67cf588fbd44db7d42d12ef75f05d49ed8 "$RUNNER_TEMP/$asset" | sha256sum --check
-        mkdir -p "$RUNNER_TEMP/posthog-pilot-bin"
-        install -m 0755 "$RUNNER_TEMP/$asset" "$RUNNER_TEMP/posthog-pilot-bin/boringcache"
-        echo "$RUNNER_TEMP/posthog-pilot-bin" >> "$GITHUB_PATH"
     - name: Assume the AWS launch role
-      if: inputs.role != ''
       id: aws
       uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
       with:
@@ -39,7 +29,6 @@ runs:
         unset-current-credentials: true
         translate-env-variables: false
     - name: Allow SSH from the runner
-      if: inputs.role != ''
       id: ssh
       shell: bash
       env:

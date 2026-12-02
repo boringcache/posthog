@@ -1,0 +1,22 @@
+[adapters.docker]
+tag = "posthog-docker-plus"
+no-git = true
+fail-on-cache-error = true
+mount-cache = true
+tool-cache = ["turbo:posthog-docker-plus-turbo"]
+
+[entries.amd64-layers]
+tag = "posthog-docker-plus-linux-amd64"
+path = ".cache/docker-layers"
+no-platform = true
+
+[entries.arm64-layers]
+tag = "posthog-docker-plus-linux-arm64"
+path = ".cache/docker-layers"
+no-platform = true
+
+[profiles.amd64]
+entries = ["amd64-layers"]
+
+[profiles.arm64]
+entries = ["arm64-layers"]

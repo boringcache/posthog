@@ -1,0 +1,18 @@
+{
+    "extends": ["//"],
+    "tasks": {
+        "build": {
+            "inputs": [
+                "$TURBO_DEFAULT$",
+                "$TURBO_ROOT$/common/esbuilder/**",
+                "$TURBO_ROOT$/patches/**",
+                "$TURBO_ROOT$/tsconfig.json",
+                "!$TURBO_ROOT$/**/node_modules/**",
+                "!.turbo/**",
+                "!dist/**",
+                "!tsconfig.tsbuildinfo"
+            ],
+            "outputs": ["dist/**"]
+        }
+    }
+}

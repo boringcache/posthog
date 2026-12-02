@@ -1,0 +1,36 @@
+{
+    "extends": ["//"],
+    "tasks": {
+        "build": {
+            "inputs": [
+                "$TURBO_DEFAULT$",
+                "$TURBO_ROOT$/bin/**",
+                "$TURBO_ROOT$/common/esbuilder/**",
+                "$TURBO_ROOT$/common/hogvm/typescript/**",
+                "$TURBO_ROOT$/common/replay-shared/**",
+                "$TURBO_ROOT$/common/tailwind/**",
+                "$TURBO_ROOT$/docs/onboarding/**",
+                "$TURBO_ROOT$/packages/agent/packages/agent-contracts/src/**",
+                "$TURBO_ROOT$/packages/llm-normalizer/**",
+                "$TURBO_ROOT$/packages/quill/**",
+                "$TURBO_ROOT$/patches/**",
+                "$TURBO_ROOT$/products/**",
+                "$TURBO_ROOT$/tsconfig.json",
+                "!$TURBO_ROOT$/**/node_modules/**",
+                "!.cache/**",
+                "!.turbo/**",
+                "!.unminified-chunks/**",
+                "!dist/**",
+                "!posthog-app-esbuild-meta.json"
+            ],
+            "outputs": [
+                "dist/**",
+                "src/productActivityDescribers.tsx",
+                "src/productGlobalModals.tsx",
+                "src/productScenes.tsx",
+                "src/products.json",
+                "src/products.tsx"
+            ]
+        }
+    }
+}

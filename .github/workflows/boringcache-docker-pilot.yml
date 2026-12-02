@@ -1,0 +1,210 @@
+name: BoringCache Docker pilot
+
+on:
+  push:
+    branches: [boringcache-docker-pilot]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: posthog-docker-pilot
+  cancel-in-progress: false
+
+env:
+  IMAGE: ghcr.io/${{ github.repository_owner }}/posthog-docker-pilot
+  SOURCE_REVISION: 0562836ba812ee79531037302f9766ce34704024
+  PILOT_BASE_REVISION: 5de00cd8ee933cb16e898884c24a6c76f9f9048d
+  PILOT_CLI_VERSION: v1.50.1
+  CACHE_SERIES: posthog-docker-plus-dec02
+
+jobs:
+  build:
+    if: github.repository_id == '1479482220' && github.ref == 'refs/heads/boringcache-docker-pilot'
+    runs-on: ${{ matrix.runner }}
+    environment: posthog-docker-pilot
+    timeout-minutes: 100
+    permissions:
+      contents: read
+      id-token: write
+      packages: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-24.04
+            cpus: 8
+            instance: m8id.2xlarge
+            ami: ami-08b275ac6cc5dbefb
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+            cpus: 8
+            instance: m8gd.2xlarge
+            ami: ami-06091221e434950ae
+          - arch: amd64
+            runner: ubuntu-24.04
+            cpus: 16
+            instance: c8id.4xlarge
+            ami: ami-08b275ac6cc5dbefb
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+            cpus: 16
+            instance: c8gd.4xlarge
+            ami: ami-06091221e434950ae
+    env:
+      SECURITY_GROUP: ${{ vars.POSTHOG_PILOT_SECURITY_GROUP }}
+      BC_WORKSPACE: ${{ vars.POSTHOG_PILOT_WORKSPACE }}
+      ARCH: ${{ matrix.arch }}
+      VCPUS: ${{ matrix.cpus }}
+      CACHE_VARIANT: ${{ startsWith(matrix.instance, 'm8') && '-32g' || '' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/actions/posthog-pilot-aws/
+            /.github/posthog-docker-pilot/
+            /Dockerfile
+            /turbo.json
+            /frontend/turbo.json
+            /common/plugin_transpiler/turbo.json
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: PostHog/posthog
+          ref: ${{ env.SOURCE_REVISION }}
+          path: posthog-source
+          persist-credentials: false
+      - name: Apply the pilot's Docker and Turbo changes
+        run: |
+          test "$(git -C posthog-source rev-parse HEAD)" = "$SOURCE_REVISION"
+          git fetch --no-tags --depth=1 --filter=blob:none origin "$PILOT_BASE_REVISION"
+          git diff "$PILOT_BASE_REVISION" "$GITHUB_SHA" -- \
+            Dockerfile turbo.json frontend/turbo.json common/plugin_transpiler/turbo.json |
+            git -C posthog-source apply --whitespace=error
+      - name: Prepare the BoringCache plan
+        run: |
+          mkdir -p "$RUNNER_TEMP/posthog-build"
+          {
+            printf 'workspace = "%s"\n\n' "$BC_WORKSPACE"
+            sed "s/posthog-docker-plus/$CACHE_SERIES-${VCPUS}c${CACHE_VARIANT}/g" .github/posthog-docker-pilot/.boringcache.toml
+          } > "$RUNNER_TEMP/posthog-build/.boringcache.toml"
+      - name: Check the saved Docker layers and install BoringCache
+        uses: boringcache/one@6b680206950cc926444c045302370653fae538f1 # v1.50.0
+        with:
+          cli-version: ${{ env.PILOT_CLI_VERSION }}
+          cli-platform: linux-musl-${{ matrix.arch }}
+          mode: archive
+          cache-profiles: ${{ matrix.arch }}
+          lookup-only: true
+          save: never
+          trust-policy: auto
+          fail-on-cache-error: true
+          working-directory: ${{ runner.temp }}/posthog-build
+      - uses: ./.github/actions/posthog-pilot-aws
+        id: aws
+        with:
+          role: ${{ vars.POSTHOG_PILOT_ROLE }}
+          security-group: ${{ env.SECURITY_GROUP }}
+      - name: Log in to GHCR
+        uses: docker/login-action@4907a6ddec9925e35a0a9e82d7399ccc52663121 # v4.1.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - name: Build and push the image
+        env:
+          AWS_CREDENTIAL_EXPIRATION: ${{ fromJSON(steps.aws.outputs.expiration) }}
+          SUBNET: ${{ vars.POSTHOG_PILOT_SUBNET }}
+          FALLBACK_SUBNET: ${{ env.PILOT_CLI_VERSION != 'v1.50.1' && vars.POSTHOG_PILOT_FALLBACK_SUBNET || '' }}
+          POSTHOG_PILOT_FALLBACK_PROBE: ${{ env.PILOT_CLI_VERSION != 'v1.50.1' && github.run_attempt > 1 && vars.POSTHOG_PILOT_FALLBACK_PROBE == 'true' && matrix.arch == 'amd64' && matrix.cpus == 16 }}
+          AMI: ${{ matrix.ami }}
+          INSTANCE_TYPE: ${{ matrix.instance }}
+        run: bash .github/posthog-docker-pilot/build.sh
+      - name: Record EC2 launch and bootstrap times
+        if: always() && steps.aws.outputs.rule != ''
+        run: |
+          job="$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-$ARCH-$VCPUS"
+          instances=$(aws ec2 describe-instances \
+            --filters "Name=tag:boringcache:pilot-job,Values=$job" \
+            --query 'Reservations[].Instances[].[InstanceId,LaunchTime,State.Name]' --output text)
+          if [[ -z "$instances" ]]; then
+            echo 'EC2 returned no instance for this job.'
+            exit 0
+          fi
+          while read -r instance launch state; do
+            printf 'EC2 %s launched at %s and is %s.\n' "$instance" "$launch" "$state"
+            if console=$(aws ec2 get-console-output --instance-id "$instance" --latest --query Output --output text); then
+              if ! grep -E '^posthog-pilot bootstrap-(start|end) [0-9TZ:-]+[[:space:]]*$' <<< "$console"; then
+                echo 'EC2 console did not contain the bootstrap timestamps.'
+              fi
+            else
+              echo 'EC2 console output was unavailable.'
+            fi
+          done <<< "$instances"
+      - name: Remove runner SSH access
+        if: always() && steps.aws.outputs.rule != ''
+        env:
+          RULE: ${{ steps.aws.outputs.rule }}
+        run: aws ec2 revoke-security-group-ingress --group-id "$SECURITY_GROUP" --security-group-rule-ids "$RULE"
+
+  manifest:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      matrix:
+        cpus: [8, 16]
+    permissions:
+      packages: write
+    env:
+      VCPUS: ${{ matrix.cpus }}
+    steps:
+      - uses: docker/login-action@4907a6ddec9925e35a0a9e82d7399ccc52663121 # v4.1.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - name: Publish and verify the multi-platform manifest
+        run: |
+          set -euo pipefail
+          ref="$IMAGE:$SOURCE_REVISION-${VCPUS}c"
+          docker buildx imagetools create --tag "$ref" "$ref-amd64" "$ref-arm64"
+          docker buildx imagetools inspect --raw "$ref" | jq -e '
+            [.manifests[].platform | select(.os == "linux") | .architecture]
+            | sort == ["amd64", "arm64"]
+          '
+          digest=$(docker buildx imagetools inspect "$ref" --format '{{.Manifest.Digest}}')
+          printf -- '- %s@%s includes AMD64 and ARM64.\n' "$ref" "$digest" >> "$GITHUB_STEP_SUMMARY"
+
+  verify-workers:
+    needs: build
+    if: always() && needs.build.result != 'skipped'
+    runs-on: ubuntu-24.04
+    environment: posthog-docker-pilot
+    timeout-minutes: 5
+    permissions:
+      id-token: write
+    steps:
+      - uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
+        with:
+          aws-region: us-east-1
+          role-to-assume: ${{ vars.POSTHOG_PILOT_ROLE }}
+          role-session-name: posthog-cleanup-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Verify no pilot workers remain
+        run: |
+          for _ in {1..6}; do
+            instances=$(aws ec2 describe-instances \
+              --filters 'Name=tag:boringcache:purpose,Values=posthog-github-pilot' \
+                'Name=instance-state-name,Values=pending,running,stopping,stopped' \
+              --query 'Reservations[].Instances[].[InstanceId,State.Name]' --output json)
+            if jq -e 'length == 0' <<< "$instances" > /dev/null; then
+              echo 'No pilot EC2 instances remain.'
+              exit 0
+            fi
+            sleep 5
+          done
+          echo 'Pilot EC2 instances remain after the build jobs:' >&2
+          jq -r '.[] | @tsv' <<< "$instances" >&2
+          exit 1

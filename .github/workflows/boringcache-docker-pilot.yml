@@ -13,7 +13,7 @@ concurrency:
 
 env:
   IMAGE: ghcr.io/${{ github.repository_owner }}/posthog-docker-pilot
-  SOURCE_REVISION: c0f44809ff0099c596fabe956b3741911b933037
+  SOURCE_REVISION: 611e18da96cb0827d87e5424db67fb8d07438f8e
   PILOT_BASE_REVISION: 5de00cd8ee933cb16e898884c24a6c76f9f9048d
   PILOT_CLI_VERSION: vcli-canary-1a54e4639244
   CACHE_SERIES: posthog-docker-nvme-native-dec03

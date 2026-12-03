@@ -22,7 +22,7 @@ user = "ubuntu"
 disk-gb = 40
 market = "on-demand"
 fallback = "fail"
-bootstrap = "$pilot/aws-instance-store.sh"
+local-nvme = true
 EOF
   if [[ -n "$fallback" ]]; then
     printf 'fallback-remotes = ["%s"]\n' "$fallback" >> .boringcache.toml
@@ -35,8 +35,6 @@ EOF
 
 [remotes.$name.worker]
 timeout-seconds = 5400
-storage-path = "/mnt/boringcache"
-storage-mount-required = true
 EOF
 }
 

@@ -13,10 +13,10 @@ concurrency:
 
 env:
   IMAGE: ghcr.io/${{ github.repository_owner }}/posthog-docker-pilot
-  SOURCE_REVISION: 0562836ba812ee79531037302f9766ce34704024
+  SOURCE_REVISION: c0f44809ff0099c596fabe956b3741911b933037
   PILOT_BASE_REVISION: 5de00cd8ee933cb16e898884c24a6c76f9f9048d
-  PILOT_CLI_VERSION: v1.50.1
-  CACHE_SERIES: posthog-docker-plus-dec02
+  PILOT_CLI_VERSION: vcli-canary-1a54e4639244
+  CACHE_SERIES: posthog-docker-nvme-native-dec03
 
 jobs:
   build:
@@ -32,16 +32,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - arch: amd64
-            runner: ubuntu-24.04
-            cpus: 8
-            instance: m8id.2xlarge
-            ami: ami-08b275ac6cc5dbefb
-          - arch: arm64
-            runner: ubuntu-24.04-arm
-            cpus: 8
-            instance: m8gd.2xlarge
-            ami: ami-06091221e434950ae
           - arch: amd64
             runner: ubuntu-24.04
             cpus: 16
@@ -68,6 +58,7 @@ jobs:
             /.github/posthog-docker-pilot/
             /Dockerfile
             /turbo.json
+            /pnpm-workspace.yaml
             /frontend/turbo.json
             /common/plugin_transpiler/turbo.json
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -81,7 +72,7 @@ jobs:
           test "$(git -C posthog-source rev-parse HEAD)" = "$SOURCE_REVISION"
           git fetch --no-tags --depth=1 --filter=blob:none origin "$PILOT_BASE_REVISION"
           git diff "$PILOT_BASE_REVISION" "$GITHUB_SHA" -- \
-            Dockerfile turbo.json frontend/turbo.json common/plugin_transpiler/turbo.json |
+            Dockerfile turbo.json pnpm-workspace.yaml frontend/turbo.json common/plugin_transpiler/turbo.json |
             git -C posthog-source apply --whitespace=error
       - name: Prepare the BoringCache plan
         run: |
@@ -122,7 +113,7 @@ jobs:
           AMI: ${{ matrix.ami }}
           INSTANCE_TYPE: ${{ matrix.instance }}
         run: bash .github/posthog-docker-pilot/build.sh
-      - name: Record EC2 launch and bootstrap times
+      - name: Record EC2 launch times
         if: always() && steps.aws.outputs.rule != ''
         run: |
           job="$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-$ARCH-$VCPUS"
@@ -135,13 +126,6 @@ jobs:
           fi
           while read -r instance launch state; do
             printf 'EC2 %s launched at %s and is %s.\n' "$instance" "$launch" "$state"
-            if console=$(aws ec2 get-console-output --instance-id "$instance" --latest --query Output --output text); then
-              if ! grep -E '^posthog-pilot bootstrap-(start|end) [0-9TZ:-]+[[:space:]]*$' <<< "$console"; then
-                echo 'EC2 console did not contain the bootstrap timestamps.'
-              fi
-            else
-              echo 'EC2 console output was unavailable.'
-            fi
           done <<< "$instances"
       - name: Remove runner SSH access
         if: always() && steps.aws.outputs.rule != ''
@@ -155,7 +139,7 @@ jobs:
     timeout-minutes: 10
     strategy:
       matrix:
-        cpus: [8, 16]
+        cpus: [16]
     permissions:
       packages: write
     env:

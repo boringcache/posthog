@@ -236,7 +236,7 @@
         "d3-array": "^3.2.4",
         "d3-flame-graph": "^5.0.0",
         "dayjs": "1.11.11",
-        "dompurify": "^3.4.0",
+        "dompurify": "^3.5.0",
         "elkjs": "^0.10.2",
         "emoji-regex": "^10.4.0",
         "emojibase-data": "17.0.0",

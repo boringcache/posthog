@@ -1,0 +1,26 @@
+workspace = "boringcache/posthog-pilot"
+
+[entries.posthog-venv]
+tag = "posthog-core-dec11-venv-3.14.10-7fa20c08461ba3f0619a-branch-boringcache-core-rerun"
+path = ".venv"
+no-platform = true
+
+[entries.posthog-sqlx]
+tag = "posthog-core-dec11-sqlx-0.8.0-branch-boringcache-core-rerun"
+path = "profile-state/sqlx"
+no-platform = true
+
+[entries.posthog-schema]
+tag = "posthog-core-dec11-schema-ea8533992bb5993b2738-branch-boringcache-core-rerun"
+path = "profile-state/schema"
+no-platform = true
+
+[profiles.core-prepare]
+entries = ["posthog-venv", "posthog-sqlx", "posthog-schema"]
+outputs = ["prepare-out"]
+command = ["bash", "shard-qual/prepare-host", "bash", "shard-qual/core-prepare.sh"]
+
+[profiles.core-tests]
+entries = ["posthog-venv", "posthog-sqlx", "posthog-schema"]
+outputs = ["test-results"]
+command = ["bash", "shard-qual/prepare-host", "--prepared-image", "bash", "shard-qual/core-shard.sh"]

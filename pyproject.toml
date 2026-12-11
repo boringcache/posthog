@@ -238,7 +238,7 @@ dev = [
     "autoevals==0.2.0",
     "boto3-stubs[s3]==1.40.61",
     "browser-cookie3~=0.20",
-    "braintrust==0.2.9",
+    "braintrust==0.28.0",
     "braintrust-langchain==0.0.5",
     "dagster-dg-cli~=1.12.11",
     "datamodel-code-generator~=0.36.0",

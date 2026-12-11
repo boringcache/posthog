@@ -3,6 +3,10 @@ name: PostHog workflow pilot
 on:
   workflow_dispatch:
     inputs:
+      outage:
+        description: Build the outage image and boot it by digest
+        type: boolean
+        default: false
       waves:
         description: JSON array of backend offsets or ops
         default: '["ops",0,12,24,36,48,60]'
@@ -10,12 +14,12 @@ on:
 
 permissions: {}
 concurrency:
-  group: posthog-workflow-pilot
+  group: posthog-workflow-pilot-${{ inputs.outage }}
   cancel-in-progress: false
 
 jobs:
   replay:
-    if: github.repository == 'boringcache/posthog' && github.ref == 'refs/heads/boringcache-core-rerun'
+    if: inputs.outage != true && github.repository == 'boringcache/posthog' && github.ref == 'refs/heads/boringcache-core-rerun'
     strategy:
       fail-fast: false
       max-parallel: 1
@@ -83,3 +87,105 @@ jobs:
             prepare-out/
             test-results/
           retention-days: 14
+
+  build:
+    if: inputs.outage && github.repository == 'boringcache/posthog' && github.ref == 'refs/heads/boringcache-core-rerun'
+    environment: posthog-docker-pilot
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 90
+    permissions:
+      contents: read
+      id-token: write
+      packages: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {arch: amd64, runner: ubuntu-24.04, instance: c8id.4xlarge, image: PILOT_AMD64_AMI}
+          - {arch: arm64, runner: ubuntu-24.04-arm, instance: c8gd.4xlarge, image: PILOT_ARM64_AMI}
+    env:
+      ARCH: ${{ matrix.arch }}
+      SOURCE_REVISION: 91bf421c3992a75773e7b2a5194978f76b57fa22
+      IMAGE: ghcr.io/boringcache/posthog-docker-pilot
+      VCPUS: '16'
+      SECURITY_GROUP: ${{ secrets.PILOT_GROUP }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          sparse-checkout: shard-qual
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: PostHog/posthog
+          ref: ${{ env.SOURCE_REVISION }}
+          path: posthog-source
+          persist-credentials: false
+      - name: Prepare build settings
+        run: |
+          test "$(git -C posthog-source rev-parse HEAD)" = "$SOURCE_REVISION"
+          mkdir -p "$RUNNER_TEMP/posthog-build"
+          sed "s/RUN_SERIES/posthog-outage-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT/g" shard-qual/outage.toml > "$RUNNER_TEMP/posthog-build/.boringcache.toml"
+      - uses: boringcache/one@fbf926076f713dc7ae3e8fcfa7f1d80df4166974
+        with:
+          cli-version: v1.53.0
+          cli-platform: linux-musl-${{ matrix.arch }}
+          mode: archive
+          cache-profiles: ${{ matrix.arch }}
+          lookup-only: true
+          save: never
+          trust-policy: auto
+          fail-on-cache-error: true
+          working-directory: ${{ runner.temp }}/posthog-build
+      - uses: ./shard-qual/outage-aws
+        id: aws
+        with:
+          role: ${{ secrets.PILOT_ROLE }}
+          security-group: ${{ env.SECURITY_GROUP }}
+      - uses: docker/login-action@4907a6ddec9925e35a0a9e82d7399ccc52663121
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - name: Build and push the upstream image
+        env:
+          AWS_CREDENTIAL_EXPIRATION: ${{ fromJSON(steps.aws.outputs.expiration) }}
+          SUBNET: ${{ secrets.PILOT_SUBNET }}
+          FALLBACK_SUBNET: ${{ secrets.PILOT_FALLBACK_SUBNET }}
+          AMI: ${{ secrets[matrix.image] }}
+          INSTANCE_TYPE: ${{ matrix.instance }}
+        run: |
+          set -o pipefail
+          bash shard-qual/outage-build.sh 2>&1 |
+            sed -u -E 's/\b(i|ami|eni|sg|sgr|vpc|subnet|vol|snap|sir)-[[:xdigit:]]{8,17}\b/[AWS resource ID]/g'
+      - name: Remove runner SSH access
+        if: always() && steps.aws.outputs.rule != ''
+        env:
+          RULE: ${{ steps.aws.outputs.rule }}
+        run: aws ec2 revoke-security-group-ingress --group-id "$SECURITY_GROUP" --security-group-rule-ids "$RULE" >/dev/null
+
+  boot:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      packages: write
+    env:
+      IMAGE: ghcr.io/boringcache/posthog-docker-pilot
+    steps:
+      - uses: docker/login-action@4907a6ddec9925e35a0a9e82d7399ccc52663121
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - name: Publish manifest and verify image boots
+        run: |
+          set -euo pipefail
+          ref="$IMAGE:outage-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          docker buildx imagetools create --tag "$ref" "$ref-amd64" "$ref-arm64"
+          docker buildx imagetools inspect --raw "$ref" | jq -e '[.manifests[].platform | select(.os == "linux") | .architecture] | sort == ["amd64","arm64"]'
+          digest=$(docker buildx imagetools inspect "$ref" --format '{{.Manifest.Digest}}')
+          echo "Image $IMAGE@$digest" >> "$GITHUB_STEP_SUMMARY"
+          docker run --rm -e SKIP_SERVICE_VERSION_REQUIREMENTS=1 -e STATIC_COLLECTION=1 -e DATABASE_URL=postgres:/// -e REDIS_URL=redis:/// -e INTERNAL_API_SECRET=ci-boot-test-dummy-secret "$IMAGE@$digest" sh -ec '
+            python -c "import posthog.asgi; import posthog.management.commands.start_temporal_worker; from posthog.celery import app; app.loader.import_default_modules()"
+            python manage.py check
+          '

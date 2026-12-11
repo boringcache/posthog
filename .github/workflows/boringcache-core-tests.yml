@@ -3,6 +3,10 @@ name: PostHog workflow pilot
 on:
   workflow_dispatch:
     inputs:
+      cancel_fixture:
+        description: Start an isolated job for the close-event cancellation test
+        type: boolean
+        default: false
       builder:
         description: Native builders to run
         type: choice
@@ -23,12 +27,12 @@ on:
 
 permissions: {}
 concurrency:
-  group: posthog-workflow-pilot-${{ inputs.outage }}-${{ inputs.builder }}
+  group: posthog-workflow-pilot-${{ inputs.cancel_fixture }}-${{ inputs.outage }}-${{ inputs.builder }}
   cancel-in-progress: false
 
 jobs:
   replay:
-    if: inputs.outage != true && github.repository == 'boringcache/posthog' && github.ref == 'refs/heads/boringcache-core-rerun'
+    if: inputs.cancel_fixture != true && inputs.outage != true && github.repository == 'boringcache/posthog' && github.ref == 'refs/heads/boringcache-core-rerun'
     strategy:
       fail-fast: false
       max-parallel: 1
@@ -209,3 +213,12 @@ jobs:
             python -c "import posthog.asgi; import posthog.management.commands.start_temporal_worker; from posthog.celery import app; app.loader.import_default_modules()"
             python manage.py check
           '
+
+  cancellation-target:
+    if: inputs.cancel_fixture && github.repository == 'boringcache/posthog' && github.ref == 'refs/heads/boringcache-core-rerun'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    permissions: {}
+    steps:
+      - name: Wait for the close-event fixture
+        run: sleep 300

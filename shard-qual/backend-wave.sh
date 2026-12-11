@@ -16,6 +16,7 @@ export CLICKHOUSE_COMPAT_PYTEST_TARGETS='posthog/clickhouse ee/clickhouse'
 export COMPAT=false POE_LEG=false JSON_TARGETS=false JSON_TARGETS_FILES='' MODE=full
 export COV_ARGS='' PYTEST_ARGS=--snapshot-warn-unused TEST_RUN_TIMEOUT=1020s
 export PYTHONPATH="$PWD" PYTEST_PLUGINS=tools.runtime_test_map_plugin
+export UV_HTTP_TIMEOUT=120
 export AWS_S3_ALLOW_UNSAFE_RENAME=true BATCH_EXPORTS_NEW_EVENTS_TABLE_ROLLOUT_PERCENTAGE=0
 export PRODUCT_LEGS='[]' LEGACY_FILTERS='' LEGACY_PYTEST_ARGS=''
 export CORE_FILES='' POE_FILES='' COMPAT_FILES='' TEMPORAL_FILES=''
@@ -31,7 +32,7 @@ mkdir -p "$RUNNER_TEMP/bin"
 printf '%s\n' '#!/bin/sh' 'exec python -m pytest "$@"' > "$RUNNER_TEMP/bin/pytest"
 chmod +x "$RUNNER_TEMP/bin/pytest"
 export PATH="$RUNNER_TEMP/bin:$PATH"
-if [[ "$row" == product ]] && jq -e '.legs[].cwd | select(.=="products/canvas")' "$OUT/job.json" >/dev/null; then
+if [[ "$row" == json ]] || { [[ "$row" == product ]] && jq -e '.legs[].cwd | select(.=="products/canvas")' "$OUT/job.json" >/dev/null; }; then
   bash shard-qual/pilot-node.sh
   export PATH="$PWD/.pilot-node/bin:$PATH"
   phase canvas_npm npm ci --ignore-scripts --omit=dev --no-audit --no-fund --prefix products/canvas/packages/canvas_builder
@@ -51,6 +52,8 @@ case "$row" in
   temporal) script=temporal; unset PERSON_ON_EVENTS_V2_ENABLED ;;
   product)
     script=product
+    phase temporal_ready bin/wait-for-docker temporal
+    phase temporal_attributes env PYTHONFAULTHANDLER=1 timeout --signal=ABRT --kill-after=30s 3m python manage.py register_temporal_search_attributes
     export PRODUCT_LEGS
     PRODUCT_LEGS=$(jq -c .legs "$OUT/job.json")
     export PYTEST_ADDOPTS='--reuse-db --durations-path ../../.test_durations --store-durations --junitxml=junit-product.xml'

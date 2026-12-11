@@ -3,6 +3,10 @@ name: PostHog workflow pilot
 on:
   workflow_dispatch:
     inputs:
+      inventory:
+        description: Verify pilot builder termination and temporary access removal
+        type: boolean
+        default: false
       cancel_fixture:
         description: Start an isolated job for the close-event cancellation test
         type: boolean
@@ -27,12 +31,12 @@ on:
 
 permissions: {}
 concurrency:
-  group: posthog-workflow-pilot-${{ inputs.cancel_fixture }}-${{ inputs.outage }}-${{ inputs.builder }}
+  group: posthog-workflow-pilot-${{ inputs.inventory }}-${{ inputs.cancel_fixture }}-${{ inputs.outage }}-${{ inputs.builder }}
   cancel-in-progress: false
 
 jobs:
   replay:
-    if: inputs.cancel_fixture != true && inputs.outage != true && github.repository == 'boringcache/posthog' && github.ref == 'refs/heads/boringcache-core-rerun'
+    if: inputs.inventory != true && inputs.cancel_fixture != true && inputs.outage != true && github.repository == 'boringcache/posthog' && github.ref == 'refs/heads/boringcache-core-rerun'
     strategy:
       fail-fast: false
       max-parallel: 1
@@ -222,3 +226,42 @@ jobs:
     steps:
       - name: Wait for the close-event fixture
         run: sleep 300
+
+  builder-inventory:
+    if: inputs.inventory && github.repository == 'boringcache/posthog' && github.ref == 'refs/heads/boringcache-core-rerun'
+    runs-on: ubuntu-24.04
+    environment: posthog-docker-pilot
+    timeout-minutes: 25
+    permissions:
+      id-token: write
+    steps:
+      - uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd
+        with:
+          aws-region: us-east-1
+          role-to-assume: ${{ secrets.PILOT_ROLE }}
+          role-duration-seconds: 1800
+          mask-aws-account-id: true
+          inline-session-policy: '{"Version":"2012-10-17","Statement":[{"Effect":"Allow","Action":["ec2:DescribeInstances","ec2:DescribeSecurityGroups"],"Resource":"*"}]}'
+      - name: Verify builder termination and runner access removal
+        env:
+          GROUP: ${{ secrets.PILOT_GROUP }}
+        run: |
+          set -euo pipefail
+          for attempt in {1..55}; do
+            snapshot=$(aws ec2 describe-instances --filters 'Name=tag:boringcache:purpose,Values=posthog-github-pilot' --query 'Reservations[].Instances[].{state:State.Name,machine:InstanceType,start:LaunchTime,reason:StateTransitionReason,job:Tags[?Key==`boringcache:pilot-job`].Value|[0]}' --output json | jq '[.[] | select(.job|type=="string") | select(.job|test("^(48888094016|48888670591|48889357244)-1-"))]')
+            rules=$(aws ec2 describe-security-groups --group-ids "$GROUP" --query 'SecurityGroups[].IpPermissions[].IpRanges[].Description' --output json | jq '[.[]|strings|select(test("^posthog-(48888094016|48888670591|48889357244)-1-"))]|length')
+            count=$(jq 'length' <<< "$snapshot")
+            live=$(jq '[.[]|select(.state!="terminated")]|length' <<< "$snapshot")
+            echo "Observed $count builders, $live pending termination, $rules temporary rules."
+            if (( count >= 4 && live == 0 && rules == 0 )); then
+              jq -n --argjson workers "$snapshot" --argjson rules "$rules" '{workers:$workers,remaining_access_rules:$rules}' > inventory.json
+              exit 0
+            fi
+            sleep 20
+          done
+          exit 1
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: docker-builder-inventory
+          path: inventory.json
+          retention-days: 14

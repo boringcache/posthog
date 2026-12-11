@@ -1,0 +1,84 @@
+name: BoringCache Core backend tests
+
+on:
+  push:
+    branches: [boringcache-core-rerun]
+  workflow_dispatch:
+    inputs:
+      shards:
+        description: Core shards, one AWS worker each
+        type: number
+        default: 9
+      first_shard_only:
+        description: Run shard 1 only, on one early worker
+        type: boolean
+        default: false
+
+permissions: {}
+
+concurrency:
+  group: boringcache-core-tests
+  cancel-in-progress: false
+
+jobs:
+  core-tests:
+    if: github.repository == 'boringcache/posthog'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      actions: read
+      contents: read
+      id-token: write
+    env:
+      SHARDS: ${{ inputs.shards || 9 }}
+      MODE: ${{ github.event_name == 'push' && 'seed' || inputs.first_shard_only && 'smoke' || 'full' }}
+      TIMING_RUN_ID: '46851840704'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Install BoringCache
+        uses: boringcache/one@fbf926076f713dc7ae3e8fcfa7f1d80df4166974
+        with:
+          cli-version: v1.53.0
+          cli-platform: linux-musl-amd64
+          mode: archive
+          cache-profiles: core-prepare
+          lookup-only: true
+          save: never
+          trust-policy: auto
+          fail-on-cache-error: true
+      - name: Configure the AWS remote and shard plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          AWS_CONNECTION: ${{ vars.POSTHOG_AWS_CONNECTION }}
+          AWS_IMAGE: ${{ secrets.POSTHOG_CORE_AMI }}
+          AWS_SUBNET: ${{ secrets.POSTHOG_AWS_SUBNET }}
+          AWS_SECURITY_GROUP: ${{ secrets.POSTHOG_AWS_SECURITY_GROUP }}
+        run: |
+          boringcache remote add aws aws --connection "$AWS_CONNECTION" \
+            --set region=us-east-1 --set instance-type=m8a.large --set "image=$AWS_IMAGE" \
+            --set "subnet-id=$AWS_SUBNET" --set "security-group-ids=[\"$AWS_SECURITY_GROUP\"]" \
+            --set disk-gb=60 --set local-nvme=false --set max-workers=12 --set fallback=fail \
+            --set 'tags={ "boringcache:lane" = "posthog-pilot" }' --yes
+          gh run download "$TIMING_RUN_ID" --repo PostHog/posthog --name test-durations --dir "$RUNNER_TEMP/durations"
+          cp "$RUNNER_TEMP/durations/.test_durations" shard-qual/test-durations
+          cp "$RUNNER_TEMP/durations/.test_durations.core" shard-qual/test-durations.core
+          git add -f .boringcache.toml shard-qual
+      - name: Prepare and run Core shards
+        shell: bash
+        run: |
+          set -o pipefail
+          env -u BORINGCACHE_CI_BROKER_FILE boringcache ci run --oidc-provider github-actions --fail-on-cache-error -- bash shard-qual/run.sh 2>&1 |
+            sed -u -E 's/\b(i|ami|eni|sg|vpc|subnet|vol|snap|sir)-[[:xdigit:]]{8,17}\b/[AWS resource ID]/g'
+      - name: Retain evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: core-tests-${{ github.run_attempt }}
+          path: |
+            boringcache-phases.jsonl
+            boringcache-results/
+            prepare-out/
+            test-results/
+          retention-days: 14

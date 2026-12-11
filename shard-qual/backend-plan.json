@@ -1,0 +1,2586 @@
+[
+  {
+    "name": "Django tests \u2013 Core (persons-on-events on, events schema legacy), Py 3.14.10, ghcr.io/posthog/clickhouse-posthog:26.9.5.2-posthog-c73aad4ad67d (1/10)",
+    "depot_job": "https://depot.dev/orgs/ntsdt08fpt/workflows/8rxvn0m21f?job=5b0rkcjx9n&repo=PostHog%2Fposthog",
+    "status": "success",
+    "started": "2026-12-09T18:24:56Z",
+    "completed": "2026-12-09T18:33:45Z",
+    "type": "core",
+    "group": 1,
+    "count": 10
+  },
+  {
+    "name": "Django tests \u2013 Core (persons-on-events on, events schema legacy), Py 3.14.10, ghcr.io/posthog/clickhouse-posthog:26.9.5.2-posthog-c73aad4ad67d (2/10)",
+    "depot_job": "https://depot.dev/orgs/ntsdt08fpt/workflows/8rxvn0m21f?job=k95jb87w4x&repo=PostHog%2Fposthog",
+    "status": "success",
+    "started": "2026-12-09T18:25:09Z",
+    "completed": "2026-12-09T18:35:23Z",
+    "type": "core",
+    "group": 2,
+    "count": 10
+  },
+  {
+    "name": "Django tests \u2013 Core (persons-on-events on, events schema legacy), Py 3.14.10, ghcr.io/posthog/clickhouse-posthog:26.9.5.2-posthog-c73aad4ad67d (3/10)",
+    "depot_job": "https://depot.dev/orgs/ntsdt08fpt/workflows/8rxvn0m21f?job=6tn27jbj7l&repo=PostHog%2Fposthog",
+    "status": "success",
+    "started": "2026-12-09T18:25:06Z",
+    "completed": "2026-12-09T18:33:36Z",
+    "type": "core",
+    "group": 3,
+    "count": 10
+  },
+  {
+    "name": "Django tests \u2013 Core (persons-on-events on, events schema legacy), Py 3.14.10, ghcr.io/posthog/clickhouse-posthog:26.9.5.2-posthog-c73aad4ad67d (4/10)",
+    "depot_job": "https://depot.dev/orgs/ntsdt08fpt/workflows/8rxvn0m21f?job=prmnp6df38&repo=PostHog%2Fposthog",
+    "status": "success",
+    "started": "2026-12-09T18:25:02Z",
+    "completed": "2026-12-09T18:33:25Z",
+    "type": "core",
+    "group": 4,
+    "count": 10
+  },
+  {
+    "name": "Django tests \u2013 Core (persons-on-events on, events schema legacy), Py 3.14.10, ghcr.io/posthog/clickhouse-posthog:26.9.5.2-posthog-c73aad4ad67d (5/10)",
+    "depot_job": "https://depot.dev/orgs/ntsdt08fpt/workflows/8rxvn0m21f?job=tpdmm0f4hf&repo=PostHog%2Fposthog",
+    "status": "success",
+    "started": "2026-12-09T18:25:05Z",
+    "completed": "2026-12-09T18:34:52Z",
+    "type": "core",
+    "group": 5,
+    "count": 10
+  },
+  {
+    "name": "Django tests \u2013 Core (persons-on-events on, events schema legacy), Py 3.14.10, ghcr.io/posthog/clickhouse-posthog:26.9.5.2-posthog-c73aad4ad67d (6/10)",
+    "depot_job": "https://depot.dev/orgs/ntsdt08fpt/workflows/8rxvn0m21f?job=b8m3cwzr7r&repo=PostHog%2Fposthog",
+    "status": "success",
+    "started": "2026-12-09T18:25:00Z",
+    "completed": "2026-12-09T18:34:13Z",
+    "type": "core",
+    "group": 6,
+    "count": 10
+  },
+  {
+    "name": "Django tests \u2013 Core (persons-on-events on, events schema legacy), Py 3.14.10, ghcr.io/posthog/clickhouse-posthog:26.9.5.2-posthog-c73aad4ad67d (7/10)",
+    "depot_job": "https://depot.dev/orgs/ntsdt08fpt/workflows/8rxvn0m21f?job=1gnqn4wng2&repo=PostHog%2Fposthog",
+    "status": "success",
+    "started": "2026-12-09T18:25:01Z",
+    "completed": "2026-12-09T18:34:25Z",
+    "type": "core",
+    "group": 7,
+    "count": 10
+  },
+  {
+    "name": "Django tests \u2013 Core (persons-on-events on, events schema legacy), Py 3.14.10, ghcr.io/posthog/clickhouse-posthog:26.9.5.2-posthog-c73aad4ad67d (8/10)",
+    "depot_job": "https://depot.dev/orgs/ntsdt08fpt/workflows/8rxvn0m21f?job=16zx0f4np0&repo=PostHog%2Fposthog",
+    "status": "success",
+    "started": "2026-12-09T18:25:04Z",
+    "completed": "2026-12-09T18:34:57Z",
+    "type": "core",
+    "group": 8,
+    "count": 10
+  },
+  {
+    "name": "Django tests \u2013 Core (persons-on-events on, events schema legacy), Py 3.14.10, ghcr.io/posthog/clickhouse-posthog:26.9.5.2-posthog-c73aad4ad67d (9/10)",
+    "depot_job": "https://depot.dev/orgs/ntsdt08fpt/workflows/8rxvn0m21f?job=cl4rt3btqn&repo=PostHog%2Fposthog",
+    "status": "success",
+    "started": "2026-12-09T18:24:55Z",
+    "completed": "2026-12-09T18:34:03Z",
+    "type": "core",
+    "group": 9,
+    "count": 10
+  },
+  {
+    "name": "Django tests \u2013 Core (persons-on-events on, events schema legacy), Py 3.14.10, ghcr.io/posthog/clickhouse-posthog:26.9.5.2-posthog-c73aad4ad67d (10/10)",
+    "depot_job": "https://depot.dev/orgs/ntsdt08fpt/workflows/8rxvn0m21f?job=0bk8hfrr8v&repo=PostHog%2Fposthog",
+    "status": "success",
+    "started": "2026-12-09T18:25:02Z",
+    "completed": "2026-12-09T18:35:00Z",
+    "type": "core",
+    "group": 10,
+    "count": 10
+  },
+  {
+    "name": "Django tests \u2013 Core json-targets (persons-on-events on, events schema json), Py 3.14.10, ghcr.io/posthog/clickhouse-posthog:26.9.5.2-posthog-c73aad4ad67d (1/14)",
+    "depot_job": "https://depot.dev/orgs/ntsdt08fpt/workflows/8rxvn0m21f?job=k4jpf8pn9f&repo=PostHog%2Fposthog",
+    "status": "success",
+    "started": "2026-12-09T18:25:09Z",
+    "completed": "2026-12-09T18:35:07Z",
+    "type": "json",
+    "group": 1,
+    "count": 14
+  },
+  {
+    "name": "Django tests \u2013 Core json-targets (persons-on-events on, events schema json), Py 3.14.10, ghcr.io/posthog/clickhouse-posthog:26.9.5.2-posthog-c73aad4ad67d (2/14)",
+    "depot_job": "https://depot.dev/orgs/ntsdt08fpt/workflows/8rxvn0m21f?job=lp6s0l1x4q&repo=PostHog%2Fposthog",
+    "status": "success",
+    "started": "2026-12-09T18:25:04Z",
+    "completed": "2026-12-09T18:33:28Z",
+    "type": "json",
+    "group": 2,
+    "count": 14
+  },
+  {
+    "name": "Django tests \u2013 Core json-targets (persons-on-events on, events schema json), Py 3.14.10, ghcr.io/posthog/clickhouse-posthog:26.9.5.2-posthog-c73aad4ad67d (3/14)",
+    "depot_job": "https://depot.dev/orgs/ntsdt08fpt/workflows/8rxvn0m21f?job=2sdkvf9wrf&repo=PostHog%2Fposthog",
+    "status": "success",
+    "started": "2026-12-09T18:25:00Z",
+    "completed": "2026-12-09T18:34:13Z",
+    "type": "json",
+    "group": 3,
+    "count": 14
+  },
+  {
+    "name": "Django tests \u2013 Core json-targets (persons-on-events on, events schema json), Py 3.14.10, ghcr.io/posthog/clickhouse-posthog:26.9.5.2-posthog-c73aad4ad67d (4/14)",
+    "depot_job": "https://depot.dev/orgs/ntsdt08fpt/workflows/8rxvn0m21f?job=ffh0n2bgzx&repo=PostHog%2Fposthog",
+    "status": "success",
+    "started": "2026-12-09T18:24:59Z",
+    "completed": "2026-12-09T18:34:48Z",
+    "type": "json",
+    "group": 4,
+    "count": 14
+  },
+  {
+    "name": "Django tests \u2013 Core json-targets (persons-on-events on, events schema json), Py 3.14.10, ghcr.io/posthog/clickhouse-posthog:26.9.5.2-posthog-c73aad4ad67d (5/14)",
+    "depot_job": "https://depot.dev/orgs/ntsdt08fpt/workflows/8rxvn0m21f?job=kl3hx3nznm&repo=PostHog%2Fposthog",
+    "status": "success",
+    "started": "2026-12-09T18:24:55Z",
+    "completed": "2026-12-09T18:33:54Z",
+    "type": "json",
+    "group": 5,
+    "count": 14
+  },
+  {
+    "name": "Django tests \u2013 Core json-targets (persons-on-events on, events schema json), Py 3.14.10, ghcr.io/posthog/clickhouse-posthog:26.9.5.2-posthog-c73aad4ad67d (6/14)",
+    "depot_job": "https://depot.dev/orgs/ntsdt08fpt/workflows/8rxvn0m21f?job=q2ff4vwq07&repo=PostHog%2Fposthog",
+    "status": "success",
+    "started": "2026-12-09T18:25:10Z",
+    "completed": "2026-12-09T18:34:40Z",
+    "type": "json",
+    "group": 6,
+    "count": 14
+  },
+  {
+    "name": "Django tests \u2013 Core json-targets (persons-on-events on, events schema json), Py 3.14.10, ghcr.io/posthog/clickhouse-posthog:26.9.5.2-posthog-c73aad4ad67d (7/14)",
+    "depot_job": "https://depot.dev/orgs/ntsdt08fpt/workflows/8rxvn0m21f?job=39ftjsqmhk&repo=PostHog%2Fposthog",
+    "status": "success",
+    "started": "2026-12-09T18:25:03Z",
+    "completed": "2026-12-09T18:34:53Z",
+    "type": "json",
+    "group": 7,
+    "count": 14
+  },
+  {
+    "name": "Django tests \u2013 Core json-targets (persons-on-events on, events schema json), Py 3.14.10, ghcr.io/posthog/clickhouse-posthog:26.9.5.2-posthog-c73aad4ad67d (8/14)",
+    "depot_job": "https://depot.dev/orgs/ntsdt08fpt/workflows/8rxvn0m21f?job=sm9lnxm5mv&repo=PostHog%2Fposthog",
+    "status": "success",
+    "started": "2026-12-09T18:25:11Z",
+    "completed": "2026-12-09T18:34:25Z",
+    "type": "json",
+    "group": 8,
+    "count": 14
+  },
+  {
+    "name": "Django tests \u2013 Core json-targets (persons-on-events on, events schema json), Py 3.14.10, ghcr.io/posthog/clickhouse-posthog:26.9.5.2-posthog-c73aad4ad67d (9/14)",
+    "depot_job": "https://depot.dev/orgs/ntsdt08fpt/workflows/8rxvn0m21f?job=09zwjctqpc&repo=PostHog%2Fposthog",
+    "status": "success",
+    "started": "2026-12-09T18:24:55Z",
+    "completed": "2026-12-09T18:35:06Z",
+    "type": "json",
+    "group": 9,
+    "count": 14
+  },
+  {
+    "name": "Django tests \u2013 Core json-targets (persons-on-events on, events schema json), Py 3.14.10, ghcr.io/posthog/clickhouse-posthog:26.9.5.2-posthog-c73aad4ad67d (10/14)",
+    "depot_job": "https://depot.dev/orgs/ntsdt08fpt/workflows/8rxvn0m21f?job=fckjvq2dvc&repo=PostHog%2Fposthog",
+    "status": "success",
+    "started": "2026-12-09T18:24:58Z",
+    "completed": "2026-12-09T18:33:54Z",
+    "type": "json",
+    "group": 10,
+    "count": 14
+  },
+  {
+    "name": "Django tests \u2013 Core json-targets (persons-on-events on, events schema json), Py 3.14.10, ghcr.io/posthog/clickhouse-posthog:26.9.5.2-posthog-c73aad4ad67d (11/14)",
+    "depot_job": "https://depot.dev/orgs/ntsdt08fpt/workflows/8rxvn0m21f?job=3jvz041shg&repo=PostHog%2Fposthog",
+    "status": "success",
+    "started": "2026-12-09T18:25:03Z",
+    "completed": "2026-12-09T18:34:36Z",
+    "type": "json",
+    "group": 11,
+    "count": 14
+  },
+  {
+    "name": "Django tests \u2013 Core json-targets (persons-on-events on, events schema json), Py 3.14.10, ghcr.io/posthog/clickhouse-posthog:26.9.5.2-posthog-c73aad4ad67d (12/14)",
+    "depot_job": "https://depot.dev/orgs/ntsdt08fpt/workflows/8rxvn0m21f?job=0t6hlfzsr7&repo=PostHog%2Fposthog",
+    "status": "success",
+    "started": "2026-12-09T18:25:03Z",
+    "completed": "2026-12-09T18:34:54Z",
+    "type": "json",
+    "group": 12,
+    "count": 14
+  },
+  {
+    "name": "Django tests \u2013 Core json-targets (persons-on-events on, events schema json), Py 3.14.10, ghcr.io/posthog/clickhouse-posthog:26.9.5.2-posthog-c73aad4ad67d (13/14)",
+    "depot_job": "https://depot.dev/orgs/ntsdt08fpt/workflows/8rxvn0m21f?job=ls0d27fjkx&repo=PostHog%2Fposthog",
+    "status": "success",
+    "started": "2026-12-09T18:24:57Z",
+    "completed": "2026-12-09T18:34:10Z",
+    "type": "json",
+    "group": 13,
+    "count": 14
+  },
+  {
+    "name": "Django tests \u2013 Core json-targets (persons-on-events on, events schema json), Py 3.14.10, ghcr.io/posthog/clickhouse-posthog:26.9.5.2-posthog-c73aad4ad67d (14/14)",
+    "depot_job": "https://depot.dev/orgs/ntsdt08fpt/workflows/8rxvn0m21f?job=5xmm499xkd&repo=PostHog%2Fposthog",
+    "status": "success",
+    "started": "2026-12-09T18:24:55Z",
+    "completed": "2026-12-09T18:33:46Z",
+    "type": "json",
+    "group": 14,
+    "count": 14
+  },
+  {
+    "name": "Django tests \u2013 Core (persons-on-events off, events schema legacy), Py 3.14.10, ghcr.io/posthog/clickhouse-posthog:26.9.5.2-posthog-c73aad4ad67d (1/3)",
+    "depot_job": "https://depot.dev/orgs/ntsdt08fpt/workflows/8rxvn0m21f?job=j52pjprw7j&repo=PostHog%2Fposthog",
+    "status": "success",
+    "started": "2026-12-09T18:25:10Z",
+    "completed": "2026-12-09T18:28:24Z",
+    "type": "legacy",
+    "group": 1,
+    "count": 3
+  },
+  {
+    "name": "Django tests \u2013 Core (persons-on-events off, events schema legacy), Py 3.14.10, ghcr.io/posthog/clickhouse-posthog:26.9.5.2-posthog-c73aad4ad67d (2/3)",
+    "depot_job": "https://depot.dev/orgs/ntsdt08fpt/workflows/8rxvn0m21f?job=cd71mnl4qs&repo=PostHog%2Fposthog",
+    "status": "success",
+    "started": "2026-12-09T18:25:09Z",
+    "completed": "2026-12-09T18:28:42Z",
+    "type": "legacy",
+    "group": 2,
+    "count": 3
+  },
+  {
+    "name": "Django tests \u2013 Core (persons-on-events off, events schema legacy), Py 3.14.10, ghcr.io/posthog/clickhouse-posthog:26.9.5.2-posthog-c73aad4ad67d (3/3)",
+    "depot_job": "https://depot.dev/orgs/ntsdt08fpt/workflows/8rxvn0m21f?job=18psp77ff2&repo=PostHog%2Fposthog",
+    "status": "success",
+    "started": "2026-12-09T18:24:55Z",
+    "completed": "2026-12-09T18:27:51Z",
+    "type": "legacy",
+    "group": 3,
+    "count": 3
+  },
+  {
+    "name": "Product tests (ai-observability (1/2), events schema legacy)",
+    "depot_job": "https://depot.dev/orgs/ntsdt08fpt/workflows/8rxvn0m21f?job=0n4bqtnv2b&repo=PostHog%2Fposthog",
+    "status": "success",
+    "started": "2026-12-09T18:25:00Z",
+    "completed": "2026-12-09T18:32:00Z",
+    "type": "product",
+    "legs": [
+      {
+        "product": "ai-observability",
+        "label": "ai-observability (1/2)",
+        "cwd": "products/ai_observability",
+        "argv": [
+          "-c",
+          "../../pytest.ini",
+          "--rootdir",
+          "../..",
+          "-v",
+          "--tb=short",
+          "."
+        ],
+        "shard": {
+          "group": 1,
+          "splits": 2,
+          "argv": [
+            "--splits",
+            "2",
+            "--group",
+            "1",
+            "--splitting-algorithm",
+            "optimal_chunks",
+            "--split-granularity",
+            "file"
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "name": "Product tests (ai-observability (2/2), surveys, events schema legacy)",
+    "depot_job": "https://depot.dev/orgs/ntsdt08fpt/workflows/8rxvn0m21f?job=h79dz5x56s&repo=PostHog%2Fposthog",
+    "status": "success",
+    "started": "2026-12-09T18:25:03Z",
+    "completed": "2026-12-09T18:34:58Z",
+    "type": "product",
+    "legs": [
+      {
+        "product": "ai-observability",
+        "label": "ai-observability (2/2)",
+        "cwd": "products/ai_observability",
+        "argv": [
+          "-c",
+          "../../pytest.ini",
+          "--rootdir",
+          "../..",
+          "-v",
+          "--tb=short",
+          "."
+        ],
+        "shard": {
+          "group": 2,
+          "splits": 2,
+          "argv": [
+            "--splits",
+            "2",
+            "--group",
+            "2",
+            "--splitting-algorithm",
+            "optimal_chunks",
+            "--split-granularity",
+            "file"
+          ]
+        }
+      },
+      {
+        "product": "surveys",
+        "label": "surveys",
+        "cwd": "products/surveys",
+        "argv": [
+          "-c",
+          "../../pytest.ini",
+          "--rootdir",
+          "../..",
+          "-v",
+          "--tb=short",
+          "."
+        ],
+        "shard": null
+      }
+    ]
+  },
+  {
+    "name": "Product tests (alerts-platform, cdp, data-catalog, growth, events schema legacy)",
+    "depot_job": "https://depot.dev/orgs/ntsdt08fpt/workflows/8rxvn0m21f?job=21ht4s1lcw&repo=PostHog%2Fposthog",
+    "status": "success",
+    "started": "2026-12-09T18:25:01Z",
+    "completed": "2026-12-09T18:34:53Z",
+    "type": "product",
+    "legs": [
+      {
+        "product": "alerts-platform",
+        "label": "alerts-platform",
+        "cwd": "products/alerts_platform",
+        "argv": [
+          "-c",
+          "../../pytest.ini",
+          "--rootdir",
+          "../..",
+          "-v",
+          "--tb=short",
+          "."
+        ],
+        "shard": null
+      },
+      {
+        "product": "cdp",
+        "label": "cdp",
+        "cwd": "products/cdp",
+        "argv": [
+          "-c",
+          "../../pytest.ini",
+          "--rootdir",
+          "../..",
+          "-v",
+          "--tb=short",
+          "."
+        ],
+        "shard": null
+      },
+      {
+        "product": "data-catalog",
+        "label": "data-catalog",
+        "cwd": "products/data_catalog",
+        "argv": [
+          "-c",
+          "../../pytest.ini",
+          "--rootdir",
+          "../..",
+          "-v",
+          "--tb=short",
+          "."
+        ],
+        "shard": null
+      },
+      {
+        "product": "growth",
+        "label": "growth",
+        "cwd": "products/growth",
+        "argv": [
+          "-c",
+          "../../pytest.ini",
+          "--rootdir",
+          "../..",
+          "-v",
+          "--tb=short",
+          "."
+        ],
+        "shard": null
+      }
+    ]
+  },
+  {
+    "name": "Product tests (autoresearch, mcp-store, posthog-ai, apm, wizard, notebooks, events schema legacy)",
+    "depot_job": "https://depot.dev/orgs/ntsdt08fpt/workflows/8rxvn0m21f?job=dslfd316cd&repo=PostHog%2Fposthog",
+    "status": "success",
+    "started": "2026-12-09T18:24:57Z",
+    "completed": "2026-12-09T18:35:18Z",
+    "type": "product",
+    "legs": [
+      {
+        "product": "autoresearch",
+        "label": "autoresearch",
+        "cwd": "products/autoresearch",
+        "argv": [
+          "-c",
+          "../../pytest.ini",
+          "--rootdir",
+          "../..",
+          "-v",
+          "--tb=short",
+          "."
+        ],
+        "shard": null
+      },
+      {
+        "product": "mcp-store",
+        "label": "mcp-store",
+        "cwd": "products/mcp_store",
+        "argv": [
+          "-c",
+          "../../pytest.ini",
+          "--rootdir",
+          "../..",
+          "-v",
+          "--tb=short",
+          "."
+        ],
+        "shard": null
+      },
+      {
+        "product": "posthog-ai",
+        "label": "posthog-ai",
+        "cwd": "products/posthog_ai",
+        "argv": [
+          "-c",
+          "../../pytest.ini",
+          "--rootdir",
+          "../..",
+          "-v",
+          "--tb=short",
+          "."
+        ],
+        "shard": null
+      },
+      {
+        "product": "apm",
+        "label": "apm",
+        "cwd": "products/apm",
+        "argv": [
+          "-c",
+          "../../pytest.ini",
+          "--rootdir",
+          "../..",
+          "-v",
+          "--tb=short",
+          "."
+        ],
+        "shard": null
+      },
+      {
+        "product": "wizard",
+        "label": "wizard",
+        "cwd": "products/wizard",
+        "argv": [
+          "-c",
+          "../../pytest.ini",
+          "--rootdir",
+          "../..",
+          "-v",
+          "--tb=short",
+          "."
+        ],
+        "shard": null
+      },
+      {
+        "product": "notebooks",
+        "label": "notebooks",
+        "cwd": "products/notebooks",
+        "argv": [
+          "-c",
+          "../../pytest.ini",
+          "--rootdir",
+          "../..",
+          "-v",
+          "--tb=short",
+          "."
+        ],
+        "shard": null
+      }
+    ]
+  },
+  {
+    "name": "Product tests (batch-exports (1/3), events schema legacy)",
+    "depot_job": "https://depot.dev/orgs/ntsdt08fpt/workflows/8rxvn0m21f?job=vbcj2n03j6&repo=PostHog%2Fposthog",
+    "status": "success",
+    "started": "2026-12-09T18:25:07Z",
+    "completed": "2026-12-09T18:32:51Z",
+    "type": "product",
+    "legs": [
+      {
+        "product": "batch-exports",
+        "label": "batch-exports (1/3)",
+        "cwd": "products/batch_exports",
+        "argv": [
+          "-c",
+          "../../pytest.ini",
+          "--rootdir",
+          "../..",
+          "-v",
+          "--tb=short",
+          "."
+        ],
+        "shard": {
+          "group": 1,
+          "splits": 3,
+          "argv": [
+            "--splits",
+            "3",
+            "--group",
+            "1",
+            "--splitting-algorithm",
+            "optimal_chunks",
+            "--split-granularity",
+            "file"
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "name": "Product tests (batch-exports (2/3), events schema legacy)",
+    "depot_job": "https://depot.dev/orgs/ntsdt08fpt/workflows/8rxvn0m21f?job=19mx9xc1pk&repo=PostHog%2Fposthog",
+    "status": "success",
+    "started": "2026-12-09T18:24:56Z",
+    "completed": "2026-12-09T18:32:41Z",
+    "type": "product",
+    "legs": [
+      {
+        "product": "batch-exports",
+        "label": "batch-exports (2/3)",
+        "cwd": "products/batch_exports",
+        "argv": [
+          "-c",
+          "../../pytest.ini",
+          "--rootdir",
+          "../..",
+          "-v",
+          "--tb=short",
+          "."
+        ],
+        "shard": {
+          "group": 2,
+          "splits": 3,
+          "argv": [
+            "--splits",
+            "3",
+            "--group",
+            "2",
+            "--splitting-algorithm",
+            "optimal_chunks",
+            "--split-granularity",
+            "file"
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "name": "Product tests (batch-exports (3/3), cohorts, events schema legacy)",
+    "depot_job": "https://depot.dev/orgs/ntsdt08fpt/workflows/8rxvn0m21f?job=kc2c5zwflx&repo=PostHog%2Fposthog",
+    "status": "success",
+    "started": "2026-12-09T18:25:02Z",
+    "completed": "2026-12-09T18:34:27Z",
+    "type": "product",
+    "legs": [
+      {
+        "product": "batch-exports",
+        "label": "batch-exports (3/3)",
+        "cwd": "products/batch_exports",
+        "argv": [
+          "-c",
+          "../../pytest.ini",
+          "--rootdir",
+          "../..",
+          "-v",
+          "--tb=short",
+          "."
+        ],
+        "shard": {
+          "group": 3,
+          "splits": 3,
+          "argv": [
+            "--splits",
+            "3",
+            "--group",
+            "3",
+            "--splitting-algorithm",
+            "optimal_chunks",
+            "--split-granularity",
+            "file"
+          ]
+        }
+      },
+      {
+        "product": "cohorts",
+        "label": "cohorts",
+        "cwd": "products/cohorts",
+        "argv": [
+          "-c",
+          "../../pytest.ini",
+          "--rootdir",
+          "../..",
+          "-v",
+          "--tb=short",
+          "."
+        ],
+        "shard": null
+      }
+    ]
+  },
+  {
+    "name": "Product tests (billing-alerts, cross-project-dashboards, event-definitions, pulse, field-notes, uptime-monitoring, reminders, ml-inference, commands, security, webmcp, data-tools, events schema legacy)",
+    "depot_job": "https://depot.dev/orgs/ntsdt08fpt/workflows/8rxvn0m21f?job=8qww6cs09c&repo=PostHog%2Fposthog",
+    "status": "success",
+    "started": "2026-12-09T18:25:01Z",
+    "completed": "2026-12-09T18:33:30Z",
+    "type": "product",
+    "legs": [
+      {
+        "product": "billing-alerts",
+        "label": "billing-alerts",
+        "cwd": "products/billing_alerts",
+        "argv": [
+          "-c",
+          "../../pytest.ini",
+          "--rootdir",
+          "../..",
+          "-v",
+          "--tb=short",
+          "."
+        ],
+        "shard": null
+      },
+      {
+        "product": "cross-project-dashboards",
+        "label": "cross-project-dashboards",
+        "cwd": "products/cross_project_dashboards",
+        "argv": [
+          "-c",
+          "../../pytest.ini",
+          "--rootdir",
+          "../..",
+          "-v",
+          "--tb=short",
+          "."
+        ],
+        "shard": null
+      },
+      {
+        "product": "event-definitions",
+        "label": "event-definitions",
+        "cwd": "products/event_definitions",
+        "argv": [
+          "-c",
+          "../../pytest.ini",
+          "--rootdir",
+          "../..",
+          "-v",
+          "--tb=short",
+          "."
+        ],
+        "shard": null
+      },
+      {
+        "product": "pulse",
+        "label": "pulse",
+        "cwd": "products/pulse",
+        "argv": [
+          "-c",
+          "../../pytest.ini",
+          "--rootdir",
+          "../..",
+          "-v",
+          "--tb=short",
+          "."
+        ],
+        "shard": null
+      },
+      {
+        "product": "field-notes",
+        "label": "field-notes",
+        "cwd": "products/field_notes",
+        "argv": [
+          "-c",
+          "../../pytest.ini",
+          "--rootdir",
+          "../..",
+          "-v",
+          "--tb=short",
+          "."
+        ],
+        "shard": null
+      },
+      {
+        "product": "uptime-monitoring",
+        "label": "uptime-monitoring",
+        "cwd": "products/uptime_monitoring",
+        "argv": [
+          "-c",
+          "../../pytest.ini",
+          "--rootdir",
+          "../..",
+          "-v",
+          "--tb=short",
+          "."
+        ],
+        "shard": null
+      },
+      {
+        "product": "reminders",
+        "label": "reminders",
+        "cwd": "products/reminders",
+        "argv": [
+          "-c",
+          "../../pytest.ini",
+          "--rootdir",
+          "../..",
+          "-v",
+          "--tb=short",
+          "."
+        ],
+        "shard": null
+      },
+      {
+        "product": "ml-inference",
+        "label": "ml-inference",
+        "cwd": "products/ml_inference",
+        "argv": [
+          "-c",
+          "../../pytest.ini",
+          "--rootdir",
+          "../..",
+          "-v",
+          "--tb=short",
+          "."
+        ],
+        "shard": null
+      },
+      {
+        "product": "commands",
+        "label": "commands",
+        "cwd": "products/commands",
+        "argv": [
+          "-c",
+          "../../pytest.ini",
+          "--rootdir",
+          "../..",
+          "-v",
+          "--tb=short",
+          "."
+        ],
+        "shard": null
+      },
+      {
+        "product": "security",
+        "label": "security",
+        "cwd": "products/security",
+        "argv": [
+          "-c",
+          "../../pytest.ini",
+          "--rootdir",
+          "../..",
+          "-v",
+          "--tb=short",
+          "."
+        ],
+        "shard": null
+      },
+      {
+        "product": "webmcp",
+        "label": "webmcp",
+        "cwd": "products/webmcp",
+        "argv": [
+          "-c",
+          "../../pytest.ini",
+          "--rootdir",
+          "../..",
+          "-v",
+          "--tb=short",
+          "."
+        ],
+        "shard": null
+      },
+      {
+        "product": "data-tools",
+        "label": "data-tools",
+        "cwd": "products/data_tools",
+        "argv": [
+          "-c",
+          "../../pytest.ini",
+          "--rootdir",
+          "../..",
+          "-v",
+          "--tb=short",
+          "."
+        ],
+        "shard": null
+      }
+    ]
+  },
+  {
+    "name": "Product tests (context-layer, exports, release, early-access-features, groups, demo, ai-gateway, today, revenue-analytics, events schema legacy)",
+    "depot_job": "https://depot.dev/orgs/ntsdt08fpt/workflows/8rxvn0m21f?job=cwg4nqklvj&repo=PostHog%2Fposthog",
+    "status": "success",
+    "started": "2026-12-09T18:24:59Z",
+    "completed": "2026-12-09T18:34:05Z",
+    "type": "product",
+    "legs": [
+      {
+        "product": "context-layer",
+        "label": "context-layer",
+        "cwd": "products/context_layer",
+        "argv": [
+          "-c",
+          "../../pytest.ini",
+          "--rootdir",
+          "../..",
+          "-v",
+          "--tb=short",
+          "."
+        ],
+        "shard": null
+      },
+      {
+        "product": "exports",
+        "label": "exports",
+        "cwd": "products/exports",
+        "argv": [
+          "-c",
+          "../../pytest.ini",
+          "--rootdir",
+          "../..",
+          "-v",
+          "--tb=short",
+          "."
+        ],
+        "shard": null
+      },
+      {
+        "product": "release",
+        "label": "release",
+        "cwd": "products/release",
+        "argv": [
+          "-c",
+          "../../pytest.ini",
+          "--rootdir",
+          "../..",
+          "-v",
+          "--tb=short",
+          "."
+        ],
+        "shard": null
+      },
+      {
+        "product": "early-access-features",
+        "label": "early-access-features",
+        "cwd": "products/early_access_features",
+        "argv": [
+          "-c",
+          "../../pytest.ini",
+          "--rootdir",
+          "../..",
+          "-v",
+          "--tb=short",
+          "."
+        ],
+        "shard": null
+      },
+      {
+        "product": "groups",
+        "label": "groups",
+        "cwd": "products/groups",
+        "argv": [
+          "-c",
+          "../../pytest.ini",
+          "--rootdir",
+          "../..",
+          "-v",
+          "--tb=short",
+          "."
+        ],
+        "shard": null
+      },
+      {
+        "product": "demo",
+        "label": "demo",
+        "cwd": "products/demo",
+        "argv": [
+          "-c",
+          "../../pytest.ini",
+          "--rootdir",
+          "../..",
+          "-v",
+          "--tb=short",
+          "."
+        ],
+        "shard": null
+      },
+      {
+        "product": "ai-gateway",
+        "label": "ai-gateway",
+        "cwd": "products/ai_gateway",
+        "argv": [
+          "-c",
+          "../../pytest.ini",
+          "--rootdir",
+          "../..",
+          "-v",
+          "--tb=short",
+          "."
+        ],
+        "shard": null
+      },
+      {
+        "product": "today",
+        "label": "today",
+        "cwd": "products/today",
+        "argv": [
+          "-c",
+          "../../pytest.ini",
+          "--rootdir",
+          "../..",
+          "-v",
+          "--tb=short",
+          "."
+        ],
+        "shard": null
+      },
+      {
+        "product": "revenue-analytics",
+        "label": "revenue-analytics",
+        "cwd": "products/revenue_analytics",
+        "argv": [
+          "-c",
+          "../../pytest.ini",
+          "--rootdir",
+          "../..",
+          "-v",
+          "--tb=short",
+          "."
+        ],
+        "shard": null
+      }
+    ]
+  },
+  {
+    "name": "Product tests (customer-analytics, access-control, events schema legacy)",
+    "depot_job": "https://depot.dev/orgs/ntsdt08fpt/workflows/8rxvn0m21f?job=tkrmndcpgc&repo=PostHog%2Fposthog",
+    "status": "success",
+    "started": "2026-12-09T18:25:06Z",
+    "completed": "2026-12-09T18:35:55Z",
+    "type": "product",
+    "legs": [
+      {
+        "product": "customer-analytics",
+        "label": "customer-analytics",
+        "cwd": "products/customer_analytics",
+        "argv": [
+          "-c",
+          "../../pytest.ini",
+          "--rootdir",
+          "../..",
+          "-v",
+          "--tb=short",
+          "."
+        ],
+        "shard": null
+      },
+      {
+        "product": "access-control",
+        "label": "access-control",
+        "cwd": "products/access_control",
+        "argv": [
+          "-c",
+          "../../pytest.ini",
+          "--rootdir",
+          "../..",
+          "-v",
+          "--tb=short",
+          "."
+        ],
+        "shard": null
+      }
+    ]
+  },
+  {
+    "name": "Product tests (dashboards, data-warehouse, approvals, events schema legacy)",
+    "depot_job": "https://depot.dev/orgs/ntsdt08fpt/workflows/8rxvn0m21f?job=lnpkkz4d7l&repo=PostHog%2Fposthog",
+    "status": "success",
+    "started": "2026-12-09T18:25:06Z",
+    "completed": "2026-12-09T18:35:15Z",
+    "type": "product",
+    "legs": [
+      {
+        "product": "dashboards",
+        "label": "dashboards",
+        "cwd": "products/dashboards",
+        "argv": [
+          "-c",
+          "../../pytest.ini",
+          "--rootdir",
+          "../..",
+          "-v",
+          "--tb=short",
+          "."
+        ],
+        "shard": null
+      },
+      {
+        "product": "data-warehouse",
+        "label": "data-warehouse",
+        "cwd": "products/data_warehouse",
+        "argv": [
+          "-c",
+          "../../pytest.ini",
+          "--rootdir",
+          "../..",
+          "-v",
+          "--tb=short",
+          "."
+        ],
+        "shard": null
+      },
+      {
+        "product": "approvals",
+        "label": "approvals",
+        "cwd": "products/approvals",
+        "argv": [
+          "-c",
+          "../../pytest.ini",
+          "--rootdir",
+          "../..",
+          "-v",
+          "--tb=short",
+          "."
+        ],
+        "shard": null
+      }
+    ]
+  },
+  {
+    "name": "Product tests (data-modeling, data-quality, slack-app, canvas, tracing, ai-training, events schema legacy)",
+    "depot_job": "https://depot.dev/orgs/ntsdt08fpt/workflows/8rxvn0m21f?job=fzz2gwrgxd&repo=PostHog%2Fposthog",
+    "status": "success",
+    "started": "2026-12-09T18:25:11Z",
+    "completed": "2026-12-09T18:38:50Z",
+    "type": "product",
+    "legs": [
+      {
+        "product": "data-modeling",
+        "label": "data-modeling",
+        "cwd": "products/data_modeling",
+        "argv": [
+          "-c",
+          "../../pytest.ini",
+          "--rootdir",
+          "../..",
+          "-v",
+          "--tb=short",
+          "."
+        ],
+        "shard": null
+      },
+      {
+        "product": "data-quality",
+        "label": "data-quality",
+        "cwd": "products/data_quality",
+        "argv": [
+          "-c",
+          "../../pytest.ini",
+          "--rootdir",
+          "../..",
+          "-v",
+          "--tb=short",
+          "."
+        ],
+        "shard": null
+      },
+      {
+        "product": "slack-app",
+        "label": "slack-app",
+        "cwd": "products/slack_app",
+        "argv": [
+          "-c",
+          "../../pytest.ini",
+          "--rootdir",
+          "../..",
+          "-v",
+          "--tb=short",
+          "."
+        ],
+        "shard": null
+      },
+      {
+        "product": "canvas",
+        "label": "canvas",
+        "cwd": "products/canvas",
+        "argv": [
+          "-c",
+          "../../pytest.ini",
+          "--rootdir",
+          "../..",
+          "-v",
+          "--tb=short",
+          "."
+        ],
+        "shard": null
+      },
+      {
+        "product": "tracing",
+        "label": "tracing",
+        "cwd": "products/tracing",
+        "argv": [
+          "-c",
+          "../../pytest.ini",
+          "--rootdir",
+          "../..",
+          "-v",
+          "--tb=short",
+          "."
+        ],
+        "shard": null
+      },
+      {
+        "product": "ai-training",
+        "label": "ai-training",
+        "cwd": "products/ai_training",
+        "argv": [
+          "-c",
+          "../../pytest.ini",
+          "--rootdir",
+          "../..",
+          "-v",
+          "--tb=short",
+          "."
+        ],
+        "shard": null
+      }
+    ]
+  },
+  {
+    "name": "Product tests (engineering-analytics, subscriptions, events schema legacy)",
+    "depot_job": "https://depot.dev/orgs/ntsdt08fpt/workflows/8rxvn0m21f?job=bwllbmgdvd&repo=PostHog%2Fposthog",
+    "status": "success",
+    "started": "2026-12-09T18:25:04Z",
+    "completed": "2026-12-09T18:34:57Z",
+    "type": "product",
+    "legs": [
+      {
+        "product": "engineering-analytics",
+        "label": "engineering-analytics",
+        "cwd": "products/engineering_analytics",
+        "argv": [
+          "-c",
+          "../../pytest.ini",
+          "--rootdir",
+          "../..",
+          "-v",
+          "--tb=short",
+          "."
+        ],
+        "shard": null
+      },
+      {
+        "product": "subscriptions",
+        "label": "subscriptions",
+        "cwd": "products/subscriptions",
+        "argv": [
+          "-c",
+          "../../pytest.ini",
+          "--rootdir",
+          "../..",
+          "-v",
+          "--tb=short",
+          "."
+        ],
+        "shard": null
+      }
+    ]
+  },
+  {
+    "name": "Product tests (error-tracking, mcp-analytics, endpoints, events schema legacy)",
+    "depot_job": "https://depot.dev/orgs/ntsdt08fpt/workflows/8rxvn0m21f?job=ck5xzwd9xl&repo=PostHog%2Fposthog",
+    "status": "success",
+    "started": "2026-12-09T18:24:56Z",
+    "completed": "2026-12-09T18:35:43Z",
+    "type": "product",
+    "legs": [
+      {
+        "product": "error-tracking",
+        "label": "error-tracking",
+        "cwd": "products/error_tracking",
+        "argv": [
+          "-c",
+          "../../pytest.ini",
+          "--rootdir",
+          "../..",
+          "-v",
+          "--tb=short",
+          "."
+        ],
+        "shard": null
+      },
+      {
+        "product": "mcp-analytics",
+        "label": "mcp-analytics",
+        "cwd": "products/mcp_analytics",
+        "argv": [
+          "-c",
+          "../../pytest.ini",
+          "--rootdir",
+          "../..",
+          "-v",
+          "--tb=short",
+          "."
+        ],
+        "shard": null
+      },
+      {
+        "product": "endpoints",
+        "label": "endpoints",
+        "cwd": "products/endpoints",
+        "argv": [
+          "-c",
+          "../../pytest.ini",
+          "--rootdir",
+          "../..",
+          "-v",
+          "--tb=short",
+          "."
+        ],
+        "shard": null
+      }
+    ]
+  },
+  {
+    "name": "Product tests (experiments (1/2), events schema legacy)",
+    "depot_job": "https://depot.dev/orgs/ntsdt08fpt/workflows/8rxvn0m21f?job=5n2dfj7c8x&repo=PostHog%2Fposthog",
+    "status": "success",
+    "started": "2026-12-09T18:25:00Z",
+    "completed": "2026-12-09T18:32:44Z",
+    "type": "product",
+    "legs": [
+      {
+        "product": "experiments",
+        "label": "experiments (1/2)",
+        "cwd": "products/experiments",
+        "argv": [
+          "-c",
+          "../../pytest.ini",
+          "--rootdir",
+          "../..",
+          "-v",
+          "--tb=short",
+          "."
+        ],
+        "shard": {
+          "group": 1,
+          "splits": 2,
+          "argv": [
+            "--splits",
+            "2",
+            "--group",
+            "1",
+            "--splitting-algorithm",
+            "optimal_chunks",
+            "--split-granularity",
+            "file"
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "name": "Product tests (experiments (2/2), knowledge-writer, events schema legacy)",
+    "depot_job": "https://depot.dev/orgs/ntsdt08fpt/workflows/8rxvn0m21f?job=jb66xl2zm7&repo=PostHog%2Fposthog",
+    "status": "success",
+    "started": "2026-12-09T18:25:10Z",
+    "completed": "2026-12-09T18:35:27Z",
+    "type": "product",
+    "legs": [
+      {
+        "product": "experiments",
+        "label": "experiments (2/2)",
+        "cwd": "products/experiments",
+        "argv": [
+          "-c",
+          "../../pytest.ini",
+          "--rootdir",
+          "../..",
+          "-v",
+          "--tb=short",
+          "."
+        ],
+        "shard": {
+          "group": 2,
+          "splits": 2,
+          "argv": [
+            "--splits",
+            "2",
+            "--group",
+            "2",
+            "--splitting-algorithm",
+            "optimal_chunks",
+            "--split-granularity",
+            "file"
+          ]
+        }
+      },
+      {
+        "product": "knowledge-writer",
+        "label": "knowledge-writer",
+        "cwd": "products/knowledge_writer",
+        "argv": [
+          "-c",
+          "../../pytest.ini",
+          "--rootdir",
+          "../..",
+          "-v",
+          "--tb=short",
+          "."
+        ],
+        "shard": null
+      }
+    ]
+  },
+  {
+    "name": "Product tests (feature-flags, managed-warehouse, events schema legacy)",
+    "depot_job": "https://depot.dev/orgs/ntsdt08fpt/workflows/8rxvn0m21f?job=kj81gsbl5z&repo=PostHog%2Fposthog",
+    "status": "success",
+    "started": "2026-12-09T18:24:57Z",
+    "completed": "2026-12-09T18:34:29Z",
+    "type": "product",
+    "legs": [
+      {
+        "product": "feature-flags",
+        "label": "feature-flags",
+        "cwd": "products/feature_flags",
+        "argv": [
+          "-c",
+          "../../pytest.ini",
+          "--rootdir",
+          "../..",
+          "-v",
+          "--tb=short",
+          "."
+        ],
+        "shard": null
+      },
+      {
+        "product": "managed-warehouse",
+        "label": "managed-warehouse",
+        "cwd": "products/managed_warehouse",
+        "argv": [
+          "-c",
+          "../../pytest.ini",
+          "--rootdir",
+          "../..",
+          "-v",
+          "--tb=short",
+          "."
+        ],
+        "shard": null
+      }
+    ]
+  },
+  {
+    "name": "Product tests (logs, aeo, events schema legacy)",
+    "depot_job": "https://depot.dev/orgs/ntsdt08fpt/workflows/8rxvn0m21f?job=xm4hjh5zl3&repo=PostHog%2Fposthog",
+    "status": "success",
+    "started": "2026-12-09T18:25:07Z",
+    "completed": "2026-12-09T18:35:18Z",
+    "type": "product",
+    "legs": [
+      {
+        "product": "logs",
+        "label": "logs",
+        "cwd": "products/logs",
+        "argv": [
+          "-c",
+          "../../pytest.ini",
+          "--rootdir",
+          "../..",
+          "-v",
+          "--tb=short",
+          "."
+        ],
+        "shard": null
+      },
+      {
+        "product": "aeo",
+        "label": "aeo",
+        "cwd": "products/aeo",
+        "argv": [
+          "-c",
+          "../../pytest.ini",
+          "--rootdir",
+          "../..",
+          "-v",
+          "--tb=short",
+          "."
+        ],
+        "shard": null
+      }
+    ]
+  },
+  {
+    "name": "Product tests (marketing-analytics, authorization, events schema legacy)",
+    "depot_job": "https://depot.dev/orgs/ntsdt08fpt/workflows/8rxvn0m21f?job=dmb00zvbh6&repo=PostHog%2Fposthog",
+    "status": "success",
+    "started": "2026-12-09T18:25:04Z",
+    "completed": "2026-12-09T18:34:21Z",
+    "type": "product",
+    "legs": [
+      {
+        "product": "marketing-analytics",
+        "label": "marketing-analytics",
+        "cwd": "products/marketing_analytics",
+        "argv": [
+          "-c",
+          "../../pytest.ini",
+          "--rootdir",
+          "../..",
+          "-v",
+          "--tb=short",
+          "."
+        ],
+        "shard": null
+      },
+      {
+        "product": "authorization",
+        "label": "authorization",
+        "cwd": "products/authorization",
+        "argv": [
+          "-c",
+          "../../pytest.ini",
+          "--rootdir",
+          "../..",
+          "-v",
+          "--tb=short",
+          "."
+        ],
+        "shard": null
+      }
+    ]
+  },
+  {
+    "name": "Product tests (messaging, highlights, events schema legacy)",
+    "depot_job": "https://depot.dev/orgs/ntsdt08fpt/workflows/8rxvn0m21f?job=45knpt3vd5&repo=PostHog%2Fposthog",
+    "status": "success",
+    "started": "2026-12-09T18:24:55Z",
+    "completed": "2026-12-09T18:34:03Z",
+    "type": "product",
+    "legs": [
+      {
+        "product": "messaging",
+        "label": "messaging",
+        "cwd": "products/messaging",
+        "argv": [
+          "-c",
+          "../../pytest.ini",
+          "--rootdir",
+          "../..",
+          "-v",
+          "--tb=short",
+          "."
+        ],
+        "shard": null
+      },
+      {
+        "product": "highlights",
+        "label": "highlights",
+        "cwd": "products/highlights",
+        "argv": [
+          "-c",
+          "../../pytest.ini",
+          "--rootdir",
+          "../..",
+          "-v",
+          "--tb=short",
+          "."
+        ],
+        "shard": null
+      }
+    ]
+  },
+  {
+    "name": "Product tests (metrics, skills, events schema legacy)",
+    "depot_job": "https://depot.dev/orgs/ntsdt08fpt/workflows/8rxvn0m21f?job=sq741rs36w&repo=PostHog%2Fposthog",
+    "status": "success",
+    "started": "2026-12-09T18:25:07Z",
+    "completed": "2026-12-09T18:34:12Z",
+    "type": "product",
+    "legs": [
+      {
+        "product": "metrics",
+        "label": "metrics",
+        "cwd": "products/metrics",
+        "argv": [
+          "-c",
+          "../../pytest.ini",
+          "--rootdir",
+          "../..",
+          "-v",
+          "--tb=short",
+          "."
+        ],
+        "shard": null
+      },
+      {
+        "product": "skills",
+        "label": "skills",
+        "cwd": "products/skills",
+        "argv": [
+          "-c",
+          "../../pytest.ini",
+          "--rootdir",
+          "../..",
+          "-v",
+          "--tb=short",
+          "."
+        ],
+        "shard": null
+      }
+    ]
+  },
+  {
+    "name": "Product tests (product-analytics (1/2), events schema legacy)",
+    "depot_job": "https://depot.dev/orgs/ntsdt08fpt/workflows/8rxvn0m21f?job=kr241mnw90&repo=PostHog%2Fposthog",
+    "status": "success",
+    "started": "2026-12-09T18:24:58Z",
+    "completed": "2026-12-09T18:35:08Z",
+    "type": "product",
+    "legs": [
+      {
+        "product": "product-analytics",
+        "label": "product-analytics (1/2)",
+        "cwd": "products/product_analytics",
+        "argv": [
+          "-c",
+          "../../pytest.ini",
+          "--rootdir",
+          "../..",
+          "-v",
+          "--tb=short",
+          "."
+        ],
+        "shard": {
+          "group": 1,
+          "splits": 2,
+          "argv": [
+            "--splits",
+            "2",
+            "--group",
+            "1",
+            "--splitting-algorithm",
+            "optimal_chunks",
+            "--split-granularity",
+            "file"
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "name": "Product tests (product-analytics (2/2), events schema legacy)",
+    "depot_job": "https://depot.dev/orgs/ntsdt08fpt/workflows/8rxvn0m21f?job=d0wb42sfn9&repo=PostHog%2Fposthog",
+    "status": "success",
+    "started": "2026-12-09T18:25:08Z",
+    "completed": "2026-12-09T18:34:28Z",
+    "type": "product",
+    "legs": [
+      {
+        "product": "product-analytics",
+        "label": "product-analytics (2/2)",
+        "cwd": "products/product_analytics",
+        "argv": [
+          "-c",
+          "../../pytest.ini",
+          "--rootdir",
+          "../..",
+          "-v",
+          "--tb=short",
+          "."
+        ],
+        "shard": {
+          "group": 2,
+          "splits": 2,
+          "argv": [
+            "--splits",
+            "2",
+            "--group",
+            "2",
+            "--splitting-algorithm",
+            "optimal_chunks",
+            "--split-granularity",
+            "file"
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "name": "Product tests (replay-vision, stamphog, events schema legacy)",
+    "depot_job": "https://depot.dev/orgs/ntsdt08fpt/workflows/8rxvn0m21f?job=t1qqwk0c4w&repo=PostHog%2Fposthog",
+    "status": "success",
+    "started": "2026-12-09T18:25:10Z",
+    "completed": "2026-12-09T18:34:19Z",
+    "type": "product",
+    "legs": [
+      {
+        "product": "replay-vision",
+        "label": "replay-vision",
+        "cwd": "products/replay_vision",
+        "argv": [
+          "-c",
+          "../../pytest.ini",
+          "--rootdir",
+          "../..",
+          "-v",
+          "--tb=short",
+          "."
+        ],
+        "shard": null
+      },
+      {
+        "product": "stamphog",
+        "label": "stamphog",
+        "cwd": "products/stamphog",
+        "argv": [
+          "-c",
+          "../../pytest.ini",
+          "--rootdir",
+          "../..",
+          "-v",
+          "--tb=short",
+          "."
+        ],
+        "shard": null
+      }
+    ]
+  },
+  {
+    "name": "Product tests (session-replay, business-knowledge, events schema legacy)",
+    "depot_job": "https://depot.dev/orgs/ntsdt08fpt/workflows/8rxvn0m21f?job=7x72d616bj&repo=PostHog%2Fposthog",
+    "status": "success",
+    "started": "2026-12-09T18:24:55Z",
+    "completed": "2026-12-09T18:34:57Z",
+    "type": "product",
+    "legs": [
+      {
+        "product": "session-replay",
+        "label": "session-replay",
+        "cwd": "products/session_replay",
+        "argv": [
+          "-c",
+          "../../pytest.ini",
+          "--rootdir",
+          "../..",
+          "-v",
+          "--tb=short",
+          "."
+        ],
+        "shard": null
+      },
+      {
+        "product": "business-knowledge",
+        "label": "business-knowledge",
+        "cwd": "products/business_knowledge",
+        "argv": [
+          "-c",
+          "../../pytest.ini",
+          "--rootdir",
+          "../..",
+          "-v",
+          "--tb=short",
+          "."
+        ],
+        "shard": null
+      }
+    ]
+  },
+  {
+    "name": "Product tests (signals (1/3), events schema legacy)",
+    "depot_job": "https://depot.dev/orgs/ntsdt08fpt/workflows/8rxvn0m21f?job=27djxgnxv7&repo=PostHog%2Fposthog",
+    "status": "success",
+    "started": "2026-12-09T18:24:56Z",
+    "completed": "2026-12-09T18:34:34Z",
+    "type": "product",
+    "legs": [
+      {
+        "product": "signals",
+        "label": "signals (1/3)",
+        "cwd": "products/signals",
+        "argv": [
+          "-c",
+          "../../pytest.ini",
+          "--rootdir",
+          "../..",
+          "-v",
+          "--tb=short",
+          "."
+        ],
+        "shard": {
+          "group": 1,
+          "splits": 3,
+          "argv": [
+            "--splits",
+            "3",
+            "--group",
+            "1",
+            "--splitting-algorithm",
+            "optimal_chunks",
+            "--split-granularity",
+            "file"
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "name": "Product tests (signals (2/3), events schema legacy)",
+    "depot_job": "https://depot.dev/orgs/ntsdt08fpt/workflows/8rxvn0m21f?job=86p4860wxq&repo=PostHog%2Fposthog",
+    "status": "success",
+    "started": "2026-12-09T18:25:01Z",
+    "completed": "2026-12-09T18:34:29Z",
+    "type": "product",
+    "legs": [
+      {
+        "product": "signals",
+        "label": "signals (2/3)",
+        "cwd": "products/signals",
+        "argv": [
+          "-c",
+          "../../pytest.ini",
+          "--rootdir",
+          "../..",
+          "-v",
+          "--tb=short",
+          "."
+        ],
+        "shard": {
+          "group": 2,
+          "splits": 3,
+          "argv": [
+            "--splits",
+            "3",
+            "--group",
+            "2",
+            "--splitting-algorithm",
+            "optimal_chunks",
+            "--split-granularity",
+            "file"
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "name": "Product tests (signals (3/3), events schema legacy)",
+    "depot_job": "https://depot.dev/orgs/ntsdt08fpt/workflows/8rxvn0m21f?job=h13rpln3hx&repo=PostHog%2Fposthog",
+    "status": "success",
+    "started": "2026-12-09T18:24:59Z",
+    "completed": "2026-12-09T18:34:48Z",
+    "type": "product",
+    "legs": [
+      {
+        "product": "signals",
+        "label": "signals (3/3)",
+        "cwd": "products/signals",
+        "argv": [
+          "-c",
+          "../../pytest.ini",
+          "--rootdir",
+          "../..",
+          "-v",
+          "--tb=short",
+          "."
+        ],
+        "shard": {
+          "group": 3,
+          "splits": 3,
+          "argv": [
+            "--splits",
+            "3",
+            "--group",
+            "3",
+            "--splitting-algorithm",
+            "optimal_chunks",
+            "--split-granularity",
+            "file"
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "name": "Product tests (tasks (1/3), events schema legacy)",
+    "depot_job": "https://depot.dev/orgs/ntsdt08fpt/workflows/8rxvn0m21f?job=x2gbdjjmt8&repo=PostHog%2Fposthog",
+    "status": "success",
+    "started": "2026-12-09T18:25:08Z",
+    "completed": "2026-12-09T18:33:18Z",
+    "type": "product",
+    "legs": [
+      {
+        "product": "tasks",
+        "label": "tasks (1/3)",
+        "cwd": "products/tasks",
+        "argv": [
+          "-c",
+          "../../pytest.ini",
+          "--rootdir",
+          "../..",
+          "-v",
+          "--tb=short",
+          "."
+        ],
+        "shard": {
+          "group": 1,
+          "splits": 3,
+          "argv": [
+            "--splits",
+            "3",
+            "--group",
+            "1",
+            "--splitting-algorithm",
+            "optimal_chunks",
+            "--split-granularity",
+            "file"
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "name": "Product tests (tasks (2/3), events schema legacy)",
+    "depot_job": "https://depot.dev/orgs/ntsdt08fpt/workflows/8rxvn0m21f?job=gzmm0cccp9&repo=PostHog%2Fposthog",
+    "status": "success",
+    "started": "2026-12-09T18:25:08Z",
+    "completed": "2026-12-09T18:34:17Z",
+    "type": "product",
+    "legs": [
+      {
+        "product": "tasks",
+        "label": "tasks (2/3)",
+        "cwd": "products/tasks",
+        "argv": [
+          "-c",
+          "../../pytest.ini",
+          "--rootdir",
+          "../..",
+          "-v",
+          "--tb=short",
+          "."
+        ],
+        "shard": {
+          "group": 2,
+          "splits": 3,
+          "argv": [
+            "--splits",
+            "3",
+            "--group",
+            "2",
+            "--splitting-algorithm",
+            "optimal_chunks",
+            "--split-granularity",
+            "file"
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "name": "Product tests (tasks (3/3), events schema legacy)",
+    "depot_job": "https://depot.dev/orgs/ntsdt08fpt/workflows/8rxvn0m21f?job=7p1sptt408&repo=PostHog%2Fposthog",
+    "status": "success",
+    "started": "2026-12-09T18:25:08Z",
+    "completed": "2026-12-09T18:33:55Z",
+    "type": "product",
+    "legs": [
+      {
+        "product": "tasks",
+        "label": "tasks (3/3)",
+        "cwd": "products/tasks",
+        "argv": [
+          "-c",
+          "../../pytest.ini",
+          "--rootdir",
+          "../..",
+          "-v",
+          "--tb=short",
+          "."
+        ],
+        "shard": {
+          "group": 3,
+          "splits": 3,
+          "argv": [
+            "--splits",
+            "3",
+            "--group",
+            "3",
+            "--splitting-algorithm",
+            "optimal_chunks",
+            "--split-granularity",
+            "file"
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "name": "Product tests (ui-customization, analytics-platform, legal-documents, actions, account-audits, warehouse-sources-queue, notifications, managed-migrations, streamlit-apps, agent-transcripts, annotations, platform-features, ev:7f003945",
+    "depot_job": "https://depot.dev/orgs/ntsdt08fpt/workflows/8rxvn0m21f?job=lb3g2q1bfm&repo=PostHog%2Fposthog",
+    "status": "success",
+    "started": "2026-12-09T18:25:08Z",
+    "completed": "2026-12-09T18:33:27Z",
+    "type": "product",
+    "legs": [
+      {
+        "product": "ui-customization",
+        "label": "ui-customization",
+        "cwd": "products/ui_customization",
+        "argv": [
+          "-c",
+          "../../pytest.ini",
+          "--rootdir",
+          "../..",
+          "-v",
+          "--tb=short",
+          "."
+        ],
+        "shard": null
+      },
+      {
+        "product": "analytics-platform",
+        "label": "analytics-platform",
+        "cwd": "products/analytics_platform",
+        "argv": [
+          "-c",
+          "../../pytest.ini",
+          "--rootdir",
+          "../..",
+          "-v",
+          "--tb=short",
+          "."
+        ],
+        "shard": null
+      },
+      {
+        "product": "legal-documents",
+        "label": "legal-documents",
+        "cwd": "products/legal_documents",
+        "argv": [
+          "-c",
+          "../../pytest.ini",
+          "--rootdir",
+          "../..",
+          "-v",
+          "--tb=short",
+          "."
+        ],
+        "shard": null
+      },
+      {
+        "product": "actions",
+        "label": "actions",
+        "cwd": "products/actions",
+        "argv": [
+          "-c",
+          "../../pytest.ini",
+          "--rootdir",
+          "../..",
+          "-v",
+          "--tb=short",
+          "."
+        ],
+        "shard": null
+      },
+      {
+        "product": "account-audits",
+        "label": "account-audits",
+        "cwd": "products/account_audits",
+        "argv": [
+          "-c",
+          "../../pytest.ini",
+          "--rootdir",
+          "../..",
+          "-v",
+          "--tb=short",
+          "."
+        ],
+        "shard": null
+      },
+      {
+        "product": "warehouse-sources-queue",
+        "label": "warehouse-sources-queue",
+        "cwd": "products/warehouse_sources_queue",
+        "argv": [
+          "-c",
+          "../../pytest.ini",
+          "--rootdir",
+          "../..",
+          "-v",
+          "--tb=short",
+          "."
+        ],
+        "shard": null
+      },
+      {
+        "product": "notifications",
+        "label": "notifications",
+        "cwd": "products/notifications",
+        "argv": [
+          "-c",
+          "../../pytest.ini",
+          "--rootdir",
+          "../..",
+          "-v",
+          "--tb=short",
+          "."
+        ],
+        "shard": null
+      },
+      {
+        "product": "managed-migrations",
+        "label": "managed-migrations",
+        "cwd": "products/managed_migrations",
+        "argv": [
+          "-c",
+          "../../pytest.ini",
+          "--rootdir",
+          "../..",
+          "-v",
+          "--tb=short",
+          "."
+        ],
+        "shard": null
+      },
+      {
+        "product": "streamlit-apps",
+        "label": "streamlit-apps",
+        "cwd": "products/streamlit_apps",
+        "argv": [
+          "-c",
+          "../../pytest.ini",
+          "--rootdir",
+          "../..",
+          "-v",
+          "--tb=short",
+          "."
+        ],
+        "shard": null
+      },
+      {
+        "product": "agent-transcripts",
+        "label": "agent-transcripts",
+        "cwd": "products/agent_transcripts",
+        "argv": [
+          "-c",
+          "../../pytest.ini",
+          "--rootdir",
+          "../..",
+          "-v",
+          "--tb=short",
+          "."
+        ],
+        "shard": null
+      },
+      {
+        "product": "annotations",
+        "label": "annotations",
+        "cwd": "products/annotations",
+        "argv": [
+          "-c",
+          "../../pytest.ini",
+          "--rootdir",
+          "../..",
+          "-v",
+          "--tb=short",
+          "."
+        ],
+        "shard": null
+      },
+      {
+        "product": "platform-features",
+        "label": "platform-features",
+        "cwd": "products/platform_features",
+        "argv": [
+          "-c",
+          "../../pytest.ini",
+          "--rootdir",
+          "../..",
+          "-v",
+          "--tb=short",
+          "."
+        ],
+        "shard": null
+      }
+    ]
+  },
+  {
+    "name": "Product tests (visual-review, alerts, events schema legacy)",
+    "depot_job": "https://depot.dev/orgs/ntsdt08fpt/workflows/8rxvn0m21f?job=m7jk9n0sj2&repo=PostHog%2Fposthog",
+    "status": "success",
+    "started": "2026-12-09T18:24:57Z",
+    "completed": "2026-12-09T18:34:27Z",
+    "type": "product",
+    "legs": [
+      {
+        "product": "visual-review",
+        "label": "visual-review",
+        "cwd": "products/visual_review",
+        "argv": [
+          "-c",
+          "../../pytest.ini",
+          "--rootdir",
+          "../..",
+          "-v",
+          "--tb=short",
+          "."
+        ],
+        "shard": null
+      },
+      {
+        "product": "alerts",
+        "label": "alerts",
+        "cwd": "products/alerts",
+        "argv": [
+          "-c",
+          "../../pytest.ini",
+          "--rootdir",
+          "../..",
+          "-v",
+          "--tb=short",
+          "."
+        ],
+        "shard": null
+      }
+    ]
+  },
+  {
+    "name": "Product tests (warehouse-sources (1/4), events schema legacy)",
+    "depot_job": "https://depot.dev/orgs/ntsdt08fpt/workflows/8rxvn0m21f?job=w58182jqnc&repo=PostHog%2Fposthog",
+    "status": "success",
+    "started": "2026-12-09T18:25:05Z",
+    "completed": "2026-12-09T18:33:55Z",
+    "type": "product",
+    "legs": [
+      {
+        "product": "warehouse-sources",
+        "label": "warehouse-sources (1/4)",
+        "cwd": "products/warehouse_sources",
+        "argv": [
+          "-c",
+          "../../pytest.ini",
+          "--rootdir",
+          "../..",
+          "-v",
+          "--tb=short",
+          "."
+        ],
+        "shard": {
+          "group": 1,
+          "splits": 4,
+          "argv": [
+            "--splits",
+            "4",
+            "--group",
+            "1",
+            "--splitting-algorithm",
+            "optimal_chunks",
+            "--split-granularity",
+            "file"
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "name": "Product tests (warehouse-sources (2/4), events schema legacy)",
+    "depot_job": "https://depot.dev/orgs/ntsdt08fpt/workflows/8rxvn0m21f?job=1hjvrb9kw2&repo=PostHog%2Fposthog",
+    "status": "success",
+    "started": "2026-12-09T18:25:03Z",
+    "completed": "2026-12-09T18:33:47Z",
+    "type": "product",
+    "legs": [
+      {
+        "product": "warehouse-sources",
+        "label": "warehouse-sources (2/4)",
+        "cwd": "products/warehouse_sources",
+        "argv": [
+          "-c",
+          "../../pytest.ini",
+          "--rootdir",
+          "../..",
+          "-v",
+          "--tb=short",
+          "."
+        ],
+        "shard": {
+          "group": 2,
+          "splits": 4,
+          "argv": [
+            "--splits",
+            "4",
+            "--group",
+            "2",
+            "--splitting-algorithm",
+            "optimal_chunks",
+            "--split-granularity",
+            "file"
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "name": "Product tests (warehouse-sources (3/4), events schema legacy)",
+    "depot_job": "https://depot.dev/orgs/ntsdt08fpt/workflows/8rxvn0m21f?job=51f8zl2m02&repo=PostHog%2Fposthog",
+    "status": "success",
+    "started": "2026-12-09T18:25:00Z",
+    "completed": "2026-12-09T18:33:21Z",
+    "type": "product",
+    "legs": [
+      {
+        "product": "warehouse-sources",
+        "label": "warehouse-sources (3/4)",
+        "cwd": "products/warehouse_sources",
+        "argv": [
+          "-c",
+          "../../pytest.ini",
+          "--rootdir",
+          "../..",
+          "-v",
+          "--tb=short",
+          "."
+        ],
+        "shard": {
+          "group": 3,
+          "splits": 4,
+          "argv": [
+            "--splits",
+            "4",
+            "--group",
+            "3",
+            "--splitting-algorithm",
+            "optimal_chunks",
+            "--split-granularity",
+            "file"
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "name": "Product tests (warehouse-sources (4/4), review-hog, events schema legacy)",
+    "depot_job": "https://depot.dev/orgs/ntsdt08fpt/workflows/8rxvn0m21f?job=105mqxv28p&repo=PostHog%2Fposthog",
+    "status": "success",
+    "started": "2026-12-09T18:24:55Z",
+    "completed": "2026-12-09T18:34:38Z",
+    "type": "product",
+    "legs": [
+      {
+        "product": "warehouse-sources",
+        "label": "warehouse-sources (4/4)",
+        "cwd": "products/warehouse_sources",
+        "argv": [
+          "-c",
+          "../../pytest.ini",
+          "--rootdir",
+          "../..",
+          "-v",
+          "--tb=short",
+          "."
+        ],
+        "shard": {
+          "group": 4,
+          "splits": 4,
+          "argv": [
+            "--splits",
+            "4",
+            "--group",
+            "4",
+            "--splitting-algorithm",
+            "optimal_chunks",
+            "--split-granularity",
+            "file"
+          ]
+        }
+      },
+      {
+        "product": "review-hog",
+        "label": "review-hog",
+        "cwd": "products/review_hog",
+        "argv": [
+          "-c",
+          "../../pytest.ini",
+          "--rootdir",
+          "../..",
+          "-v",
+          "--tb=short",
+          "."
+        ],
+        "shard": null
+      }
+    ]
+  },
+  {
+    "name": "Product tests (web-analytics (1/2), events schema legacy)",
+    "depot_job": "https://depot.dev/orgs/ntsdt08fpt/workflows/8rxvn0m21f?job=b4qhvhzfq8&repo=PostHog%2Fposthog",
+    "status": "success",
+    "started": "2026-12-09T18:24:58Z",
+    "completed": "2026-12-09T18:32:28Z",
+    "type": "product",
+    "legs": [
+      {
+        "product": "web-analytics",
+        "label": "web-analytics (1/2)",
+        "cwd": "products/web_analytics",
+        "argv": [
+          "-c",
+          "../../pytest.ini",
+          "--rootdir",
+          "../..",
+          "-v",
+          "--tb=short",
+          "."
+        ],
+        "shard": {
+          "group": 1,
+          "splits": 2,
+          "argv": [
+            "--splits",
+            "2",
+            "--group",
+            "1",
+            "--splitting-algorithm",
+            "optimal_chunks",
+            "--split-granularity",
+            "file"
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "name": "Product tests (web-analytics (2/2), warehouse-suggestions, events schema legacy)",
+    "depot_job": "https://depot.dev/orgs/ntsdt08fpt/workflows/8rxvn0m21f?job=z9m73t58m4&repo=PostHog%2Fposthog",
+    "status": "success",
+    "started": "2026-12-09T18:25:05Z",
+    "completed": "2026-12-09T18:34:09Z",
+    "type": "product",
+    "legs": [
+      {
+        "product": "web-analytics",
+        "label": "web-analytics (2/2)",
+        "cwd": "products/web_analytics",
+        "argv": [
+          "-c",
+          "../../pytest.ini",
+          "--rootdir",
+          "../..",
+          "-v",
+          "--tb=short",
+          "."
+        ],
+        "shard": {
+          "group": 2,
+          "splits": 2,
+          "argv": [
+            "--splits",
+            "2",
+            "--group",
+            "2",
+            "--splitting-algorithm",
+            "optimal_chunks",
+            "--split-granularity",
+            "file"
+          ]
+        }
+      },
+      {
+        "product": "warehouse-suggestions",
+        "label": "warehouse-suggestions",
+        "cwd": "products/warehouse_suggestions",
+        "argv": [
+          "-c",
+          "../../pytest.ini",
+          "--rootdir",
+          "../..",
+          "-v",
+          "--tb=short",
+          "."
+        ],
+        "shard": null
+      }
+    ]
+  },
+  {
+    "name": "Product tests (workflows (1/2), events schema legacy)",
+    "depot_job": "https://depot.dev/orgs/ntsdt08fpt/workflows/8rxvn0m21f?job=mx13ppp1gh&repo=PostHog%2Fposthog",
+    "status": "success",
+    "started": "2026-12-09T18:25:06Z",
+    "completed": "2026-12-09T18:31:23Z",
+    "type": "product",
+    "legs": [
+      {
+        "product": "workflows",
+        "label": "workflows (1/2)",
+        "cwd": "products/workflows",
+        "argv": [
+          "-c",
+          "../../pytest.ini",
+          "--rootdir",
+          "../..",
+          "-v",
+          "--tb=short",
+          "."
+        ],
+        "shard": {
+          "group": 1,
+          "splits": 2,
+          "argv": [
+            "--splits",
+            "2",
+            "--group",
+            "1",
+            "--splitting-algorithm",
+            "optimal_chunks",
+            "--split-granularity",
+            "file"
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "name": "Product tests (workflows (2/2), conversations, board-specs, events schema legacy)",
+    "depot_job": "https://depot.dev/orgs/ntsdt08fpt/workflows/8rxvn0m21f?job=17kq0k6rdw&repo=PostHog%2Fposthog",
+    "status": "success",
+    "started": "2026-12-09T18:25:05Z",
+    "completed": "2026-12-09T18:34:56Z",
+    "type": "product",
+    "legs": [
+      {
+        "product": "workflows",
+        "label": "workflows (2/2)",
+        "cwd": "products/workflows",
+        "argv": [
+          "-c",
+          "../../pytest.ini",
+          "--rootdir",
+          "../..",
+          "-v",
+          "--tb=short",
+          "."
+        ],
+        "shard": {
+          "group": 2,
+          "splits": 2,
+          "argv": [
+            "--splits",
+            "2",
+            "--group",
+            "2",
+            "--splitting-algorithm",
+            "optimal_chunks",
+            "--split-granularity",
+            "file"
+          ]
+        }
+      },
+      {
+        "product": "conversations",
+        "label": "conversations",
+        "cwd": "products/conversations",
+        "argv": [
+          "-c",
+          "../../pytest.ini",
+          "--rootdir",
+          "../..",
+          "-v",
+          "--tb=short",
+          "."
+        ],
+        "shard": null
+      },
+      {
+        "product": "board-specs",
+        "label": "board-specs",
+        "cwd": "products/board_specs",
+        "argv": [
+          "-c",
+          "../../pytest.ini",
+          "--rootdir",
+          "../..",
+          "-v",
+          "--tb=short",
+          "."
+        ],
+        "shard": null
+      }
+    ]
+  },
+  {
+    "name": "Django tests \u2013 Temporal (persons-on-events off, events schema legacy), Py 3.14.10, ghcr.io/posthog/clickhouse-posthog:26.9.5.2-posthog-c73aad4ad67d (1/3)",
+    "depot_job": "https://depot.dev/orgs/ntsdt08fpt/workflows/8rxvn0m21f?job=mrnm8qp1s0&repo=PostHog%2Fposthog",
+    "status": "success",
+    "started": "2026-12-09T18:25:01Z",
+    "completed": "2026-12-09T18:30:30Z",
+    "type": "temporal",
+    "group": 1,
+    "count": 3
+  },
+  {
+    "name": "Django tests \u2013 Temporal (persons-on-events off, events schema legacy), Py 3.14.10, ghcr.io/posthog/clickhouse-posthog:26.9.5.2-posthog-c73aad4ad67d (2/3)",
+    "depot_job": "https://depot.dev/orgs/ntsdt08fpt/workflows/8rxvn0m21f?job=stn4k9nhdg&repo=PostHog%2Fposthog",
+    "status": "success",
+    "started": "2026-12-09T18:24:56Z",
+    "completed": "2026-12-09T18:30:34Z",
+    "type": "temporal",
+    "group": 2,
+    "count": 3
+  },
+  {
+    "name": "Django tests \u2013 Temporal (persons-on-events off, events schema legacy), Py 3.14.10, ghcr.io/posthog/clickhouse-posthog:26.9.5.2-posthog-c73aad4ad67d (3/3)",
+    "depot_job": "https://depot.dev/orgs/ntsdt08fpt/workflows/8rxvn0m21f?job=f76snmphtl&repo=PostHog%2Fposthog",
+    "status": "success",
+    "started": "2026-12-09T18:25:11Z",
+    "completed": "2026-12-09T18:30:28Z",
+    "type": "temporal",
+    "group": 3,
+    "count": 3
+  }
+]

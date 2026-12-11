@@ -1,0 +1,77 @@
+#!/usr/bin/env bash
+set -euo pipefail
+export DEBIAN_FRONTEND=noninteractive
+started=$SECONDS
+. shard-qual/inputs
+root=()
+if (( EUID != 0 )); then
+  root=(sudo)
+fi
+use_cgroupfs=false
+prepared_image=false
+case "${1:-}" in
+  --cgroupfs) use_cgroupfs=true; shift ;;
+  --prepared-image) prepared_image=true; shift ;;
+esac
+if ! "$prepared_image"; then
+  packages=(libxml2-dev libxmlsec1-dev "libxmlsec1-openssl|libxmlsec1t64-openssl|libxmlsec1-openssl1" pkg-config build-essential curl ca-certificates brotli "libgomp1|libgomp1t64" libegl1 "libdbus-1-3|libdbus-1-3t64" libxkbcommon-x11-0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-randr0 libxcb-render-util0 libxcb-xinerama0 libxcb-xinput0 libxcb-xfixes0 x11-utils libxcb-cursor0 libopengl0)
+  "${root[@]}" apt-get update -qq
+  selected=()
+  for choice in "${packages[@]}"; do
+    found=
+    IFS='|' read -ra names <<< "$choice"
+    for name in "${names[@]}"; do
+      policy=$(apt-cache policy "$name" 2>/dev/null || true)
+      if [[ $policy == *"Candidate: "[!\(]* ]]; then found=$name; break; fi
+    done
+    [ -n "$found" ] || { echo "prepare-host: no candidate for $choice" >&2; exit 1; }
+    selected+=("$found")
+  done
+  "${root[@]}" apt-get install -y -qq --no-install-recommends "${selected[@]}" > /tmp/prepare-host-apt.log 2>&1 || { tail -40 /tmp/prepare-host-apt.log >&2; exit 1; }
+fi
+if ! command -v go > /dev/null 2>&1 || [ "$(go env GOVERSION)" != "go1.27.3" ]; then
+  curl -fsSL -o /tmp/go.tar.gz https://go.dev/dl/go1.27.3.linux-amd64.tar.gz
+  echo "65efbc80fdc1fa2cd2631cad5b481777a68e8725f34e89f50fc6ac714e379b40  /tmp/go.tar.gz" | sha256sum -c - > /dev/null
+  "${root[@]}" rm -rf /usr/local/go
+  "${root[@]}" tar -C /usr/local -xzf /tmp/go.tar.gz
+  rm /tmp/go.tar.gz
+  "${root[@]}" ln -sf /usr/local/go/bin/go /usr/local/bin/go
+fi
+if ! "$prepared_image" && ! docker info > /dev/null 2>&1; then
+  if ! command -v docker > /dev/null 2>&1; then
+    "${root[@]}" apt-get install -y -qq --no-install-recommends docker.io docker-compose-v2 > /tmp/prepare-host-docker.log 2>&1 || { tail -40 /tmp/prepare-host-docker.log >&2; exit 1; }
+  fi
+  "${root[@]}" service docker start > /tmp/docker-start.log 2>&1 || (nohup dockerd > /tmp/dockerd.log 2>&1 &)
+  for _ in $(seq 1 20); do
+    docker info > /dev/null 2>&1 && break
+    sleep 1
+  done
+fi
+if ! docker info > /dev/null 2>&1; then
+  echo "prepare-host: no running Docker daemon is reachable" >&2
+  tail -40 /tmp/dockerd.log /tmp/docker-start.log 2>/dev/null >&2 || true
+  exit 1
+fi
+# Luxor needs cgroupfs inside its sandbox. Avrea and GitHub supply a working daemon.
+if "$use_cgroupfs" && [ "$(docker info --format '{{.CgroupDriver}}' 2>/dev/null || true)" = "systemd" ]; then
+  mkdir -p /etc/docker
+  python3 -c 'import json, os; p="/etc/docker/daemon.json"; d=json.load(open(p)) if os.path.exists(p) else {}; opts=[o for o in d.get("exec-opts",[]) if not o.startswith("native.cgroupdriver=")]; opts.append("native.cgroupdriver=cgroupfs"); d["exec-opts"]=opts; json.dump(d, open(p,"w"))'
+  service docker restart > /tmp/docker-restart.log 2>&1 || (pkill dockerd || true; sleep 1; nohup dockerd > /tmp/dockerd.log 2>&1 &)
+  for _ in $(seq 1 20); do
+    docker info > /dev/null 2>&1 && break
+    sleep 1
+  done
+fi
+docker info --format 'Docker cgroup driver={{.CgroupDriver}} server={{.ServerVersion}}'
+docker compose version
+export PATH="$HOME/.local/bin:$PATH"
+if ! command -v uv > /dev/null 2>&1 || [ "$(uv --version | cut -d' ' -f2)" != "$UV_VERSION" ]; then
+  curl -LsSf "https://astral.sh/uv/$UV_VERSION/install.sh" | env UV_NO_MODIFY_PATH=1 UV_INSTALL_DIR="$HOME/.local/bin" sh > /dev/null
+fi
+export UV_PYTHON_INSTALL_DIR=/opt/uv-python
+if [[ ! -w "$UV_PYTHON_INSTALL_DIR" ]]; then
+  "${root[@]}" install -d -o "$(id -u)" -g "$(id -g)" "$UV_PYTHON_INSTALL_DIR"
+fi
+uv python install "$PYTHON_VERSION" > /dev/null 2>&1
+printf 'prepare-host: shard %s/%s, %s CPUs, %s MiB, %ss\n' "${BORINGCACHE_SHARD_NUMBER:-none}" "${BORINGCACHE_SHARD_COUNT:-none}" "$(nproc)" "$(free -m | awk '/^Mem:/{print $2}')" "$((SECONDS-started))"
+exec "$@"

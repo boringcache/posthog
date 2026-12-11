@@ -18,6 +18,7 @@ image = "$AMI"
 instance-type = "$INSTANCE_TYPE"
 subnet-id = "$subnet_id"
 security-group-ids = ["$SECURITY_GROUP"]
+user = "ubuntu"
 disk-gb = 40
 market = "on-demand"
 fallback = "fail"

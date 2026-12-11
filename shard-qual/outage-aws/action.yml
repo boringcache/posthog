@@ -39,7 +39,7 @@ runs:
         echo "::add-mask::$ip"
         cidr=$(python3 -c 'import ipaddress, sys; print(f"{ipaddress.IPv4Address(sys.argv[1])}/32")' "$ip")
         permissions=$(jq -nc --arg cidr "$cidr" --arg name "posthog-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-$GITHUB_JOB" \
-          '[{IpProtocol:"tcp",FromPort:443,ToPort:443,IpRanges:[{CidrIp:$cidr,Description:$name}]}]')
+          '[{IpProtocol:"tcp",FromPort:22,ToPort:22,IpRanges:[{CidrIp:$cidr,Description:$name}]}]')
         rule=$(aws ec2 authorize-security-group-ingress --group-id "$SECURITY_GROUP" --ip-permissions "$permissions" \
           --query 'SecurityGroupRules[0].SecurityGroupRuleId' --output text)
         test -n "$rule" && test "$rule" != None

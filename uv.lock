@@ -3,12 +3,12 @@ revision = 5
 requires-python = "==3.14.10"
 resolution-markers = [
     "platform_python_implementation != 'PyPy' and sys_platform != 'emscripten' and extra != 'group-7-posthog-inbox-ranking' and extra == 'group-7-posthog-sentiment'",
-    "(platform_python_implementation == 'PyPy' or sys_platform == 'emscripten') and extra != 'group-7-posthog-inbox-ranking' and extra == 'group-7-posthog-sentiment'",
+    "(platform_python_implementation == 'PyPy' and extra != 'group-7-posthog-inbox-ranking' and extra == 'group-7-posthog-sentiment') or (sys_platform == 'emscripten' and extra != 'group-7-posthog-inbox-ranking' and extra == 'group-7-posthog-sentiment')",
     "platform_python_implementation != 'PyPy' and sys_platform != 'darwin' and sys_platform != 'emscripten' and extra == 'group-7-posthog-inbox-ranking' and extra != 'group-7-posthog-sentiment'",
     "platform_python_implementation != 'PyPy' and sys_platform == 'darwin' and extra == 'group-7-posthog-inbox-ranking' and extra != 'group-7-posthog-sentiment'",
-    "(platform_python_implementation == 'PyPy' or sys_platform == 'emscripten') and extra == 'group-7-posthog-inbox-ranking' and extra != 'group-7-posthog-sentiment'",
+    "(platform_python_implementation == 'PyPy' and extra == 'group-7-posthog-inbox-ranking' and extra != 'group-7-posthog-sentiment') or (sys_platform == 'emscripten' and extra == 'group-7-posthog-inbox-ranking' and extra != 'group-7-posthog-sentiment')",
     "platform_python_implementation != 'PyPy' and sys_platform != 'emscripten' and extra != 'group-7-posthog-inbox-ranking' and extra != 'group-7-posthog-sentiment'",
-    "(platform_python_implementation == 'PyPy' or sys_platform == 'emscripten') and extra != 'group-7-posthog-inbox-ranking' and extra != 'group-7-posthog-sentiment'",
+    "(platform_python_implementation == 'PyPy' and extra != 'group-7-posthog-inbox-ranking' and extra != 'group-7-posthog-sentiment') or (sys_platform == 'emscripten' and extra != 'group-7-posthog-inbox-ranking' and extra != 'group-7-posthog-sentiment')",
 ]
 conflicts = [[
     { package = "posthog", group = "inbox-ranking" },
@@ -804,22 +804,24 @@ wheels = [
 
 [[package]]
 name = "braintrust"
-version = "0.2.9"
+version = "0.28.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "chevron" },
     { name = "exceptiongroup" },
     { name = "gitpython" },
-    { name = "python-dotenv" },
+    { name = "jsonschema" },
+    { name = "packaging" },
     { name = "python-slugify" },
     { name = "requests" },
     { name = "sseclient-py" },
     { name = "tqdm" },
     { name = "typing-extensions" },
+    { name = "wrapt" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/32/40/d9931b0233f36fcf41316941022c44e8664d97a2ea6e8b973dee4ebf0749/braintrust-0.2.9.tar.gz", hash = "sha256:6874ab7aae8f9463c63ae8297927995f745807e2aed25c90f4c28dd11a5a90b6", size = 185157, upload-time = "2025-09-22T23:28:01.975Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/f6/fa/e627db252d2be9651313a96871d69d032f143cac6cbe50ecc0de17399b3a/braintrust-0.28.0.tar.gz", hash = "sha256:2d8696e59a63dedd5eaa3ef001538d33090ea3ba8a445b519967614e68d4e545", size = 692689, upload-time = "2026-07-16T13:42:00.651Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/39/31/8a5e6534b53bf0a2e81ec008cce6d8e1cccd53912c404c008214b29684f5/braintrust-0.2.9-py3-none-any.whl", hash = "sha256:b0b9c50900f6cc44d997b58f33f3f1e4f2cd82e40f4557a625156bd31d042c78", size = 214728, upload-time = "2025-09-22T23:28:00.415Z" },
+    { url = "https://files.pythonhosted.org/packages/2a/1d/3e5a24881a8c4535c9e9bc48ce502bdbdc588a8f8800cc8c02d4ba4511e4/braintrust-0.28.0-py3-none-any.whl", hash = "sha256:4f99a4c6854a76e697fd6325394c7a075856409325f3acf89f02e857ed566171", size = 806996, upload-time = "2026-07-16T13:41:58.947Z" },
 ]
 
 [[package]]
@@ -6315,7 +6317,7 @@ inbox-ranking = [
     { name = "onnx" },
     { name = "onnxruntime" },
     { name = "torch", version = "2.10.0", source = { registry = "https://download.pytorch.org/whl/cpu" }, marker = "(platform_python_implementation != 'PyPy' and sys_platform == 'darwin' and extra == 'group-7-posthog-inbox-ranking') or (extra == 'group-7-posthog-inbox-ranking' and extra == 'group-7-posthog-sentiment')" },
-    { name = "torch", version = "2.10.0+cpu", source = { registry = "https://download.pytorch.org/whl/cpu" }, marker = "(platform_python_implementation == 'PyPy' or sys_platform != 'darwin') and extra == 'group-7-posthog-inbox-ranking' or extra == 'group-7-posthog-inbox-ranking' and extra == 'group-7-posthog-sentiment'" },
+    { name = "torch", version = "2.10.0+cpu", source = { registry = "https://download.pytorch.org/whl/cpu" }, marker = "(platform_python_implementation == 'PyPy' and extra == 'group-7-posthog-inbox-ranking') or (sys_platform != 'darwin' and extra == 'group-7-posthog-inbox-ranking') or (extra == 'group-7-posthog-inbox-ranking' and extra == 'group-7-posthog-sentiment')" },
 ]
 proto-codegen = [
     { name = "grpcio-tools" },
@@ -6544,7 +6546,7 @@ dev = [
     { name = "aioresponses", specifier = "==0.7.9" },
     { name = "autoevals", specifier = "==0.2.0" },
     { name = "boto3-stubs", extras = ["s3"], specifier = "==1.40.61" },
-    { name = "braintrust", specifier = "==0.2.9" },
+    { name = "braintrust", specifier = "==0.28.0" },
     { name = "braintrust-langchain", specifier = "==0.0.5" },
     { name = "browser-cookie3", specifier = "~=0.20" },
     { name = "dagster-dg-cli", specifier = "~=1.12.11" },
@@ -9150,7 +9152,7 @@ version = "0.30.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "attrs" },
-    { name = "cffi", marker = "implementation_name != 'pypy' and os_name == 'nt'" },
+    { name = "cffi", marker = "(implementation_name != 'pypy' and os_name == 'nt' and platform_python_implementation == 'PyPy') or (implementation_name != 'pypy' and os_name == 'nt' and sys_platform != 'darwin') or (implementation_name != 'pypy' and os_name == 'nt' and extra != 'group-7-posthog-inbox-ranking') or (extra == 'group-7-posthog-inbox-ranking' and extra == 'group-7-posthog-sentiment')" },
     { name = "idna" },
     { name = "outcome" },
     { name = "sniffio" },

@@ -113,7 +113,7 @@ dependencies = [
     "pydantic~=2.14.2",
     "pypdf==7.2.0",
     "pyod==3.6.7",
-    "pyopenssl==25.3.0",
+    "pyopenssl==26.0.0",
     "pyjwt~=2.15.1",
     "pymysql==1.1.1",
     "pymongo==4.20.2",

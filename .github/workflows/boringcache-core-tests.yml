@@ -3,6 +3,15 @@ name: PostHog workflow pilot
 on:
   workflow_dispatch:
     inputs:
+      builder:
+        description: Native builders to run
+        type: choice
+        options: [both, amd64, arm64]
+        default: both
+      reuse_build:
+        description: Prior pilot run-attempt carrying the other architecture
+        type: string
+        default: ''
       outage:
         description: Build the outage image and boot it by digest
         type: boolean
@@ -14,7 +23,7 @@ on:
 
 permissions: {}
 concurrency:
-  group: posthog-workflow-pilot-${{ inputs.outage }}
+  group: posthog-workflow-pilot-${{ inputs.outage }}-${{ inputs.builder }}
   cancel-in-progress: false
 
 jobs:
@@ -101,8 +110,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {arch: amd64, runner: ubuntu-24.04, instance: c8id.4xlarge, image: PILOT_AMD64_AMI}
-          - {arch: arm64, runner: ubuntu-24.04-arm, instance: c8gd.4xlarge, image: PILOT_ARM64_AMI}
+          ${{ fromJSON(inputs.builder == 'arm64' && '[{"arch":"arm64","runner":"ubuntu-24.04-arm","instance":"c8gd.4xlarge","image":"PILOT_ARM64_AMI"}]' || inputs.builder == 'amd64' && '[{"arch":"amd64","runner":"ubuntu-24.04","instance":"c8id.4xlarge","image":"PILOT_AMD64_AMI"}]' || '[{"arch":"amd64","runner":"ubuntu-24.04","instance":"c8id.4xlarge","image":"PILOT_AMD64_AMI"},{"arch":"arm64","runner":"ubuntu-24.04-arm","instance":"c8gd.4xlarge","image":"PILOT_ARM64_AMI"}]') }}
     env:
       ARCH: ${{ matrix.arch }}
       SOURCE_REVISION: 91bf421c3992a75773e7b2a5194978f76b57fa22
@@ -125,9 +133,9 @@ jobs:
           test "$(git -C posthog-source rev-parse HEAD)" = "$SOURCE_REVISION"
           mkdir -p "$RUNNER_TEMP/posthog-build"
           sed "s/RUN_SERIES/posthog-outage-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT/g" shard-qual/outage.toml > "$RUNNER_TEMP/posthog-build/.boringcache.toml"
-      - uses: boringcache/one@fbf926076f713dc7ae3e8fcfa7f1d80df4166974
+      - uses: boringcache/one@6b680206950cc926444c045302370653fae538f1
         with:
-          cli-version: v1.53.0
+          cli-version: vcli-canary-1a54e4639244
           cli-platform: linux-musl-${{ matrix.arch }}
           mode: archive
           cache-profiles: ${{ matrix.arch }}
@@ -156,7 +164,7 @@ jobs:
         run: |
           set -o pipefail
           bash shard-qual/outage-build.sh 2>&1 |
-            sed -u -E 's/\b(i|ami|eni|sg|sgr|vpc|subnet|vol|snap|sir)-[[:xdigit:]]{8,17}\b/[AWS resource ID]/g'
+            sed -u -E 's/\b(i|ami|eni|sg|sgr|vpc|subnet|vol|snap|sir)-[[:xdigit:]]{8,17}\b/[AWS resource ID]/g; s/\b([0-9]{1,3}\.){3}[0-9]{1,3}:443/[worker]:443/g'
       - name: Remove runner SSH access
         if: always() && steps.aws.outputs.rule != ''
         env:
@@ -178,10 +186,22 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ github.token }}
       - name: Publish manifest and verify image boots
+        env:
+          BUILDER: ${{ inputs.builder }}
+          REUSE: ${{ inputs.reuse_build }}
         run: |
           set -euo pipefail
           ref="$IMAGE:outage-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
-          docker buildx imagetools create --tag "$ref" "$ref-amd64" "$ref-arm64"
+          amd="$ref-amd64"
+          arm="$ref-arm64"
+          if [[ "$BUILDER" != both ]]; then
+            [[ "$REUSE" =~ ^[0-9]+-[0-9]+$ ]]
+            if [[ "$BUILDER" == arm64 ]]; then amd="$IMAGE:outage-$REUSE-amd64"; else arm="$IMAGE:outage-$REUSE-arm64"; fi
+          fi
+          for image in "$amd" "$arm"; do
+            docker buildx imagetools inspect "$image" >/dev/null
+          done
+          docker buildx imagetools create --tag "$ref" "$amd" "$arm"
           docker buildx imagetools inspect --raw "$ref" | jq -e '[.manifests[].platform | select(.os == "linux") | .architecture] | sort == ["amd64","arm64"]'
           digest=$(docker buildx imagetools inspect "$ref" --format '{{.Manifest.Digest}}')
           echo "Image $IMAGE@$digest" >> "$GITHUB_STEP_SUMMARY"

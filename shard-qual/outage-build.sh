@@ -18,7 +18,6 @@ image = "$AMI"
 instance-type = "$INSTANCE_TYPE"
 subnet-id = "$subnet_id"
 security-group-ids = ["$SECURITY_GROUP"]
-user = "ubuntu"
 disk-gb = 40
 market = "on-demand"
 fallback = "fail"
@@ -46,6 +45,6 @@ else
 fi
 
 ref="$IMAGE:outage-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-$ARCH"
-boringcache docker --remote aws --write -- \
+boringcache docker --verbose --remote aws --write -- \
   docker buildx build --platform "linux/$ARCH" --build-arg "COMMIT_HASH=$SOURCE_REVISION" \
     --tag "$ref" --push --progress plain "$GITHUB_WORKSPACE/posthog-source"

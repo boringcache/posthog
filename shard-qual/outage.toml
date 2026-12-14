@@ -1,0 +1,24 @@
+workspace = "boringcache/posthog-pilot"
+
+[adapters.docker]
+tag = "RUN_SERIES"
+no-git = true
+fail-on-cache-error = true
+mount-cache = false
+
+
+[entries.amd64-layers]
+tag = "RUN_SERIES-linux-amd64"
+path = ".cache/docker-layers"
+no-platform = true
+
+[entries.arm64-layers]
+tag = "RUN_SERIES-linux-arm64"
+path = ".cache/docker-layers"
+no-platform = true
+
+[profiles.amd64]
+entries = ["amd64-layers"]
+
+[profiles.arm64]
+entries = ["arm64-layers"]

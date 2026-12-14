@@ -1,0 +1,251 @@
+name: PostHog workflow pilot
+
+on:
+  workflow_dispatch:
+    inputs:
+      cancel_fixture:
+        description: Start an isolated job for the close-event cancellation test
+        type: boolean
+        default: false
+      builder:
+        description: Native builders to run
+        type: choice
+        options: [both, amd64, arm64]
+        default: both
+      reuse_build:
+        description: Prior pilot run-attempt carrying the other architecture
+        type: string
+        default: ''
+      outage:
+        description: Build the outage image and boot it by digest
+        type: boolean
+        default: false
+      diagnose_product_failures:
+        description: Rerun failed Product tests on the same worker and retain the original shard verdict
+        type: boolean
+        default: false
+      waves:
+        description: JSON array of wave offsets, explicit row groups (up to 12), or ops
+        default: '["ops",0,12,24,36,48,60]'
+        type: string
+
+permissions: {}
+concurrency:
+  group: posthog-workflow-pilot-${{ inputs.cancel_fixture }}-${{ inputs.outage }}-${{ inputs.builder }}
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    if: inputs.cancel_fixture != true && inputs.outage != true && github.repository == 'boringcache/posthog' && github.ref == 'refs/heads/boringcache-core-rerun'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    outputs:
+      matrix: ${{ steps.select.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          sparse-checkout: shard-qual
+      - id: select
+        env:
+          SELECTION: ${{ inputs.waves }}
+        run: echo "matrix=$(python3 shard-qual/workload-matrix.py "$SELECTION")" >> "$GITHUB_OUTPUT"
+  replay:
+    needs: plan
+    name: replay (${{ matrix.label }})
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 65
+    permissions:
+      actions: read
+      contents: read
+      id-token: write
+    env:
+      WAVE: ${{ matrix.label }}
+      JOB_INDEXES: ${{ toJSON(matrix.indexes) }}
+      DIAGNOSE_PRODUCT_FAILURES: ${{ inputs.diagnose_product_failures }}
+      WORKLOAD_ENTRIES: ${{ toJSON(matrix.entries) }}
+      TIMING_RUN_ID: '48261557022'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - run: cp shard-qual/worker.toml .boringcache.toml
+      - name: Install BoringCache
+        uses: boringcache/one@fbf926076f713dc7ae3e8fcfa7f1d80df4166974
+        with:
+          cli-version: v1.53.0
+          cli-platform: linux-musl-amd64
+          mode: archive
+          cache-profiles: core-prepare
+          lookup-only: true
+          save: never
+          trust-policy: auto
+          fail-on-cache-error: true
+      - name: Configure the AWS remote and shard plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MACHINE: m8a.large
+          AWS_CONNECTION: ${{ vars.POSTHOG_AWS_CONNECTION }}
+          AWS_IMAGE: ${{ secrets.POSTHOG_CORE_AMI }}
+          AWS_SUBNET: ${{ secrets.POSTHOG_AWS_SUBNET }}
+          AWS_SECURITY_GROUP: ${{ secrets.POSTHOG_AWS_SECURITY_GROUP }}
+        run: |
+          boringcache remote add aws aws --connection "$AWS_CONNECTION" \
+            --set region=us-east-1 --set "instance-type=$MACHINE" --set "image=$AWS_IMAGE" \
+            --set "subnet-id=$AWS_SUBNET" --set "security-group-ids=[\"$AWS_SECURITY_GROUP\"]" \
+            --set disk-gb=60 --set local-nvme=false --set max-workers=12 --set fallback=fail \
+            --set 'tags={ "boringcache:lane" = "posthog-pilot" }' --yes
+          if [[ "$WAVE" != ops ]]; then
+            gh run download "$TIMING_RUN_ID" --repo PostHog/posthog --name test-durations --dir "$RUNNER_TEMP/durations"
+          fi
+      - name: Reserve matched workers and run the wave
+        shell: bash
+        run: |
+          set -o pipefail
+          if [[ "$WAVE" != ops ]]; then
+            echo 'This replay reports worker exits and JUnit for selected scheduled rows. It uses BoringCache archives for prepared inputs. PostHog’s scheduler reproduced all 71 row assignments with the December 9 timing snapshot. Depot cache access, the Trunk quarantine verdict and upstream report publication are unavailable here.' >> "$GITHUB_STEP_SUMMARY"
+          fi
+          env -u BORINGCACHE_CI_BROKER_FILE boringcache ci run --oidc-provider github-actions --fail-on-cache-error -- bash shard-qual/run-wave.sh 2>&1 |
+            sed -u -E 's/\b(i|ami|eni|sg|vpc|subnet|vol|snap|sir)-[[:xdigit:]]{8,17}\b/[AWS resource ID]/g'
+      - name: Retain evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pilot-${{ matrix.label }}-${{ github.run_attempt }}
+          path: |
+            boringcache-phases.jsonl
+            test-receipt.json
+            boringcache-results/
+            prepare-out/
+            test-results/
+          retention-days: 14
+
+  build:
+    if: inputs.outage && github.repository == 'boringcache/posthog' && github.ref == 'refs/heads/boringcache-core-rerun'
+    environment: posthog-docker-pilot
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      id-token: write
+      packages: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          ${{ fromJSON(inputs.builder == 'arm64' && '[{"arch":"arm64","runner":"ubuntu-24.04-arm","instance":"c8gd.4xlarge","image":"PILOT_ARM64_AMI"}]' || inputs.builder == 'amd64' && '[{"arch":"amd64","runner":"ubuntu-24.04","instance":"c8id.4xlarge","image":"PILOT_AMD64_AMI"}]' || '[{"arch":"amd64","runner":"ubuntu-24.04","instance":"c8id.4xlarge","image":"PILOT_AMD64_AMI"},{"arch":"arm64","runner":"ubuntu-24.04-arm","instance":"c8gd.4xlarge","image":"PILOT_ARM64_AMI"}]') }}
+    env:
+      ARCH: ${{ matrix.arch }}
+      SOURCE_REVISION: 91bf421c3992a75773e7b2a5194978f76b57fa22
+      IMAGE: ghcr.io/boringcache/posthog-docker-pilot
+      VCPUS: '16'
+      SECURITY_GROUP: ${{ secrets.PILOT_GROUP }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          sparse-checkout: shard-qual
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: PostHog/posthog
+          ref: ${{ env.SOURCE_REVISION }}
+          path: posthog-source
+          persist-credentials: false
+      - name: Prepare build settings
+        run: |
+          test "$(git -C posthog-source rev-parse HEAD)" = "$SOURCE_REVISION"
+          mkdir -p "$RUNNER_TEMP/posthog-build"
+          sed "s/RUN_SERIES/posthog-outage-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT/g" shard-qual/outage.toml > "$RUNNER_TEMP/posthog-build/.boringcache.toml"
+      - uses: boringcache/one@6b680206950cc926444c045302370653fae538f1
+        with:
+          cli-version: vcli-canary-1a54e4639244
+          cli-platform: linux-musl-${{ matrix.arch }}
+          mode: archive
+          cache-profiles: ${{ matrix.arch }}
+          lookup-only: true
+          save: never
+          trust-policy: auto
+          fail-on-cache-error: true
+          working-directory: ${{ runner.temp }}/posthog-build
+      - uses: ./shard-qual/outage-aws
+        id: aws
+        with:
+          role: ${{ secrets.PILOT_ROLE }}
+          security-group: ${{ env.SECURITY_GROUP }}
+      - uses: docker/login-action@4907a6ddec9925e35a0a9e82d7399ccc52663121
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - name: Build and push the upstream image
+        env:
+          AWS_CREDENTIAL_EXPIRATION: ${{ fromJSON(steps.aws.outputs.expiration) }}
+          SUBNET: ${{ secrets.PILOT_SUBNET }}
+          FALLBACK_SUBNET: ${{ secrets.PILOT_FALLBACK_SUBNET }}
+          AMI: ${{ secrets[matrix.image] }}
+          INSTANCE_TYPE: ${{ matrix.instance }}
+        run: |
+          set -o pipefail
+          bash shard-qual/outage-build.sh 2>&1 |
+            sed -u -E 's/\b(i|ami|eni|sg|sgr|vpc|subnet|vol|snap|sir)-[[:xdigit:]]{8,17}\b/[AWS resource ID]/g; s/\b([0-9]{1,3}\.){3}[0-9]{1,3}:443/[worker]:443/g'
+      - name: Remove runner SSH access
+        if: always() && steps.aws.outputs.rule != ''
+        env:
+          RULE: ${{ steps.aws.outputs.rule }}
+        run: aws ec2 revoke-security-group-ingress --group-id "$SECURITY_GROUP" --security-group-rule-ids "$RULE" >/dev/null
+
+  boot:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+    env:
+      IMAGE: ghcr.io/boringcache/posthog-docker-pilot
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          sparse-checkout: .depot/workflows
+      - uses: docker/login-action@4907a6ddec9925e35a0a9e82d7399ccc52663121
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - name: Publish manifest and verify image boots
+        env:
+          BUILDER: ${{ inputs.builder }}
+          REUSE: ${{ inputs.reuse_build }}
+        run: |
+          set -euo pipefail
+          ref="$IMAGE:outage-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          amd="$ref-amd64"
+          arm="$ref-arm64"
+          if [[ "$BUILDER" != both ]]; then
+            [[ "$REUSE" =~ ^[0-9]+-[0-9]+$ ]]
+            if [[ "$BUILDER" == arm64 ]]; then amd="$IMAGE:outage-$REUSE-amd64"; else arm="$IMAGE:outage-$REUSE-arm64"; fi
+          fi
+          for image in "$amd" "$arm"; do
+            docker buildx imagetools inspect "$image" >/dev/null
+          done
+          docker buildx imagetools create --tag "$ref" "$amd" "$arm"
+          docker buildx imagetools inspect --raw "$ref" | jq -e '[.manifests[].platform | select(.os == "linux") | .architecture] | sort == ["amd64","arm64"]'
+          digest=$(docker buildx imagetools inspect "$ref" --format '{{.Manifest.Digest}}')
+          echo "Image $IMAGE@$digest" >> "$GITHUB_STEP_SUMMARY"
+          ruby -ryaml -e 'puts YAML.load_file(ARGV[0]).fetch("jobs").fetch("build").fetch("steps").find { |step| step["name"] == "Verify image boots and report" }.fetch("run")' .depot/workflows/actions-outage-image-build.yml > "$RUNNER_TEMP/verify-image.sh"
+          IMAGE="$IMAGE@$digest" TAG="$ref" GITHUB_STEP_SUMMARY="$RUNNER_TEMP/upstream-image-summary.md" bash -e "$RUNNER_TEMP/verify-image.sh"
+
+  cancellation-target:
+    if: inputs.cancel_fixture && github.repository == 'boringcache/posthog' && github.ref == 'refs/heads/boringcache-core-rerun'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    permissions: {}
+    steps:
+      - name: Wait for the close-event fixture
+        run: sleep 300

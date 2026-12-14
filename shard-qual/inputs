@@ -1,0 +1,4 @@
+PYTHON_VERSION=3.14.10
+UV_VERSION=0.13.10
+CLICKHOUSE_SERVER_IMAGE=ghcr.io/posthog/clickhouse-posthog:26.9.5.2-posthog-c73aad4ad67d
+BACKEND_ROW=default

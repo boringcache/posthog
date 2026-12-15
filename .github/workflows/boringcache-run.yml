@@ -2,6 +2,9 @@ name: BoringCache run
 run-name: BoringCache / ${{ inputs.profile }} ${{ inputs.shard }} / ${{ inputs.request_id }}
 
 on:
+  push:
+    branches: [boringcache-luxor-ci]
+    paths: [.github/workflows/boringcache-run.yml]
   workflow_dispatch:
     inputs:
       request_id:
@@ -23,6 +26,7 @@ permissions:
 
 jobs:
   run:
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ${{ vars.LUXOR_RUNNER_LABEL }}
     timeout-minutes: 60
     permissions:

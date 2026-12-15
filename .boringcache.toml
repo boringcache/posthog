@@ -89,21 +89,17 @@ path = ".cache/timings"
 no-platform = true
 
 [profiles.runner-core]
-remote = "luxor-runner"
 entries = ["runner-venv", "runner-tools", "runner-schema", "runner-temporal", "runner-timings"]
 command = ["bash", ".github/scripts/boringcache-luxor-worker.sh", "django-core"]
 
 [profiles.runner-json]
-remote = "luxor-runner"
 entries = ["runner-venv", "runner-tools", "runner-schema", "runner-temporal", "runner-timings"]
 command = ["bash", ".github/scripts/boringcache-luxor-worker.sh", "django-json"]
 
 [profiles.runner-legacy]
-remote = "luxor-runner"
 entries = ["runner-venv", "runner-tools", "runner-schema", "runner-temporal", "runner-timings"]
 command = ["bash", ".github/scripts/boringcache-luxor-worker.sh", "django-legacy"]
 
 [profiles.runner-temporal]
-remote = "luxor-runner"
 entries = ["runner-venv", "runner-tools", "runner-schema", "runner-temporal", "runner-timings"]
 command = ["bash", ".github/scripts/boringcache-luxor-worker.sh", "django-temporal"]

@@ -54,12 +54,16 @@ cleanup() {
     kill "$DOCKERD_PID" 2>/dev/null || true
   fi
   if [[ "$MODE" == "prepare" && "$USING_CACHED_REPO" == "true" ]]; then
+    if [[ -d "/opt/uv-python" && ! -L "/opt/uv-python" ]]; then
+      rm -rf "$LAUNCH_DIR/repo/.cache/tools/uv-python"
+      mv /opt/uv-python "$LAUNCH_DIR/repo/.cache/tools/uv-python"
+    fi
     mkdir -p "$LAUNCH_DIR/state"
     if [[ -d "$LAUNCH_DIR/repo/.venv" ]]; then
       rm -rf "$LAUNCH_DIR/state/venv"
       mv "$LAUNCH_DIR/repo/.venv" "$LAUNCH_DIR/state/venv"
     fi
-    for d in tools schema temporal docker-images; do
+    for d in tools schema temporal; do
       if [[ -d "$LAUNCH_DIR/repo/.cache/$d" ]]; then
         rm -rf "$LAUNCH_DIR/state/$d"
         mv "$LAUNCH_DIR/repo/.cache/$d" "$LAUNCH_DIR/state/$d"
@@ -159,7 +163,7 @@ ensure_uv_and_python() {
   export UV_HTTP_TIMEOUT=120
   if [[ -d "$PWD/.cache/tools/uv-python" ]]; then
     "${ROOT[@]}" rm -rf "$UV_PYTHON_INSTALL_DIR"
-    "${ROOT[@]}" ln -sfn "$PWD/.cache/tools/uv-python" "$UV_PYTHON_INSTALL_DIR"
+    "${ROOT[@]}" mv "$PWD/.cache/tools/uv-python" "$UV_PYTHON_INSTALL_DIR"
   elif [[ ! -w "$UV_PYTHON_INSTALL_DIR" ]]; then
     "${ROOT[@]}" install -d -o "$(id -u)" -g "$(id -g)" "$UV_PYTHON_INSTALL_DIR"
   fi
@@ -330,14 +334,6 @@ prepare_cache() {
 
   export CLICKHOUSE_SERVER_IMAGE="${CLICKHOUSE_SERVER_IMAGE:-$(jq -er .oldest_supported .github/clickhouse-versions.json)}"
   add_service_hosts
-  if [[ ! -s ".cache/docker-images/stack.tar" ]]; then
-    bin/ci-wait-for-docker launch --down-all-profiles
-    docker compose -p posthog down -v --remove-orphans >/dev/null 2>&1 || true
-    mapfile -t stack_images < <(docker images --format '{{.Repository}}:{{.Tag}}' | grep -v '<none>' | grep -v '^mirror\.gcr\.io/' | sort -u)
-    echo "worker: saving ${#stack_images[@]} Compose images to .cache/docker-images/stack.tar"
-    docker save -o .cache/docker-images/stack.tar "${stack_images[@]}"
-    ls -lh .cache/docker-images/stack.tar
-  fi
 
   if [[ ! -s ".cache/schema/schema-latest.sql.gz" ]]; then
     bin/ci-wait-for-docker launch --down db redis7 clickhouse

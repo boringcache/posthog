@@ -221,7 +221,7 @@ jobs:
         run: |
           set -euo pipefail
           missing=false
-          for tag in posthog-luxor-91bf421c-venv posthog-luxor-91bf421c-tools-v2 posthog-luxor-91bf421c-schema posthog-luxor-91bf421c-temporal posthog-luxor-91bf421c-docker-images; do
+          for tag in posthog-luxor-91bf421c-venv posthog-luxor-91bf421c-tools-v2 posthog-luxor-91bf421c-schema posthog-luxor-91bf421c-temporal; do
             status=$(boringcache check boringcache/posthog-pilot "$tag" --no-platform --json | jq -r '.results[0].status')
             echo "cache $tag: $status"
             if [[ "$status" != "hit" ]]; then

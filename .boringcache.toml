@@ -18,7 +18,7 @@ path = ".venv"
 no-platform = true
 
 [entries.tools]
-tag = "posthog-luxor-91bf421c-tools"
+tag = "posthog-luxor-91bf421c-tools-v2"
 path = ".cache/tools"
 no-platform = true
 
@@ -32,19 +32,24 @@ tag = "posthog-luxor-91bf421c-temporal"
 path = ".cache/temporal"
 no-platform = true
 
+[entries.docker-images]
+tag = "posthog-luxor-91bf421c-docker-images"
+path = ".cache/docker-images"
+no-platform = true
+
 [entries.timings]
 tag = "posthog-luxor-91bf421c-timings"
 path = ".cache/timings"
 no-platform = true
 
 [profiles.prepare]
-entries = ["venv", "tools", "schema", "temporal"]
+entries = ["venv", "tools", "schema", "temporal", "docker-images"]
 outputs = ["test-results"]
 
 [profiles.backend]
-entries = ["venv", "tools", "schema", "temporal", "timings"]
+entries = ["venv", "tools", "schema", "temporal", "docker-images", "timings"]
 outputs = ["test-results"]
 
 [profiles.checks]
-entries = ["venv", "tools", "schema"]
+entries = ["venv", "tools", "schema", "docker-images"]
 outputs = ["test-results"]

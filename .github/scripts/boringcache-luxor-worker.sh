@@ -40,6 +40,7 @@ trap cleanup EXIT
 
 install_host_packages() {
   local need_docker="${1:-true}"
+  local cache_debs="${2:-false}"
   export DEBIAN_FRONTEND=noninteractive
   local apt_opts=(-o Acquire::ForceIPv4=true -o Acquire::http::Timeout=15)
   local pkgs=(
@@ -52,7 +53,26 @@ install_host_packages() {
   if [[ "$need_docker" == "true" ]]; then
     pkgs+=(docker.io docker-compose-v2)
   fi
+  if [[ "$cache_debs" != "true" ]] && compgen -G ".cache/tools/apt-debs/*.deb" >/dev/null 2>&1; then
+    local t0=$SECONDS
+    if "${ROOT[@]}" dpkg -i .cache/tools/apt-debs/*.deb >/tmp/apt-install.log 2>&1; then
+      echo "worker: installed cached apt packages in $((SECONDS - t0))s"
+      return 0
+    fi
+    echo "worker: cached dpkg install fell back to apt-get" >&2
+  fi
   "${ROOT[@]}" apt-get "${apt_opts[@]}" update -qq
+  if [[ "$cache_debs" == "true" ]]; then
+    mkdir -p "$PWD/.cache/tools/apt-debs"
+    "${ROOT[@]}" apt-get "${apt_opts[@]}" -o "Dir::Cache::archives=$PWD/.cache/tools/apt-debs" \
+      install -y -qq --download-only --no-install-recommends "${pkgs[@]}" >/tmp/apt-download.log 2>&1 || {
+      tail -40 /tmp/apt-download.log >&2
+      exit 1
+    }
+    "${ROOT[@]}" rm -rf "$PWD/.cache/tools/apt-debs/partial" "$PWD/.cache/tools/apt-debs/lock"
+    "${ROOT[@]}" chown -R "$(id -u):$(id -g)" "$PWD/.cache/tools/apt-debs" 2>/dev/null || true
+    "${ROOT[@]}" dpkg -i "$PWD/.cache/tools/apt-debs"/*.deb >/tmp/apt-install.log 2>&1 && return 0
+  fi
   "${ROOT[@]}" apt-get "${apt_opts[@]}" install -y -qq --no-install-recommends "${pkgs[@]}" >/tmp/apt-install.log 2>&1 || {
     tail -40 /tmp/apt-install.log >&2
     exit 1
@@ -88,6 +108,15 @@ start_docker() {
   docker compose version
 }
 
+load_cached_docker_images() {
+  if [[ -s ".cache/docker-images/stack.tar" ]]; then
+    local t0=$SECONDS
+    docker load -q -i ".cache/docker-images/stack.tar" >/dev/null
+    rm -f ".cache/docker-images/stack.tar"
+    echo "worker: loaded cached Docker images in $((SECONDS - t0))s"
+  fi
+}
+
 ensure_uv_and_python() {
   export PATH="$PWD/.cache/tools/bin:$PWD/.cache/tools/node/bin:$PWD/.cache/tools/go/bin:$HOME/.local/bin:$PATH"
   if ! command -v uv >/dev/null 2>&1 || [[ "$(uv --version | awk '{print $2}')" != "$UV_VERSION" ]]; then
@@ -97,7 +126,10 @@ ensure_uv_and_python() {
   export UV_PYTHON_INSTALL_DIR="/opt/uv-python"
   export UV_PROJECT_ENVIRONMENT="$PWD/.venv"
   export UV_HTTP_TIMEOUT=120
-  if [[ ! -w "$UV_PYTHON_INSTALL_DIR" ]]; then
+  if [[ -d "$PWD/.cache/tools/uv-python" ]]; then
+    "${ROOT[@]}" rm -rf "$UV_PYTHON_INSTALL_DIR"
+    "${ROOT[@]}" ln -sfn "$PWD/.cache/tools/uv-python" "$UV_PYTHON_INSTALL_DIR"
+  elif [[ ! -w "$UV_PYTHON_INSTALL_DIR" ]]; then
     "${ROOT[@]}" install -d -o "$(id -u)" -g "$(id -g)" "$UV_PYTHON_INSTALL_DIR"
   fi
   uv python install "$PYTHON_VERSION" >/dev/null 2>&1
@@ -163,8 +195,11 @@ add_service_hosts() {
 }
 
 setup_needed_files() {
-  mkdir -p frontend/dist
+  mkdir -p frontend/dist share
   touch frontend/dist/index.html frontend/dist/layout.html frontend/dist/exporter.html
+  if [[ -s ".cache/tools/share/GeoLite2-City.mmdb" && -s ".cache/tools/share/GeoLite2-City.json" ]]; then
+    cp -a .cache/tools/share/GeoLite2-City.* share/
+  fi
   ./bin/download-mmdb
 }
 
@@ -193,15 +228,21 @@ prime_test_db() {
 }
 
 prepare_cache() {
-  install_host_packages true
+  install_host_packages true true
   raise_open_file_limit
   start_docker
+  mkdir -p "$PWD/.cache/tools/uv-python"
   ensure_uv_and_python
   export_posthog_env
 
-  mkdir -p .cache/tools/bin .cache/schema .cache/temporal
+  mkdir -p .cache/tools/bin .cache/tools/share .cache/schema .cache/temporal .cache/docker-images
 
   uv sync --frozen --dev --python "$PYTHON_VERSION"
+
+  if [[ ! -s ".cache/tools/share/GeoLite2-City.mmdb" || ! -s ".cache/tools/share/GeoLite2-City.json" ]]; then
+    ./bin/download-mmdb
+    cp -a share/GeoLite2-City.* .cache/tools/share/
+  fi
 
   if [[ ! -x ".cache/tools/bin/sqlx" ]]; then
     if ! command -v rustup >/dev/null 2>&1; then
@@ -256,9 +297,18 @@ prepare_cache() {
   download_temporal "https://github.com/temporalio/sdk-java/releases/download/v1.41.1/temporal-test-server_1.41.1_linux_amd64.tar.gz" \
     "temporal-test-server_1.41.1_linux_amd64/temporal-test-server" "temporal-test-server-sdk-python-$sdk_version"
 
+  export CLICKHOUSE_SERVER_IMAGE="${CLICKHOUSE_SERVER_IMAGE:-$(jq -er .oldest_supported .github/clickhouse-versions.json)}"
+  add_service_hosts
+  if [[ ! -s ".cache/docker-images/stack.tar" ]]; then
+    bin/ci-wait-for-docker launch --down-all-profiles
+    docker compose -p posthog down -v --remove-orphans >/dev/null 2>&1 || true
+    mapfile -t stack_images < <(docker images --format '{{.Repository}}:{{.Tag}}' | grep -v '<none>' | grep -v '^mirror\.gcr\.io/' | sort -u)
+    echo "worker: saving ${#stack_images[@]} Compose images to .cache/docker-images/stack.tar"
+    docker save -o .cache/docker-images/stack.tar "${stack_images[@]}"
+    ls -lh .cache/docker-images/stack.tar
+  fi
+
   if [[ ! -s ".cache/schema/schema-latest.sql.gz" ]]; then
-    export CLICKHOUSE_SERVER_IMAGE="${CLICKHOUSE_SERVER_IMAGE:-$(jq -er .oldest_supported .github/clickhouse-versions.json)}"
-    add_service_hosts
     bin/ci-wait-for-docker launch --down db redis7 clickhouse
     bin/ci-wait-for-docker wait --only db redis7 clickhouse
     python manage.py migrate
@@ -276,6 +326,7 @@ run_django_suite() {
   install_host_packages true
   raise_open_file_limit
   start_docker
+  load_cached_docker_images
   ensure_uv_and_python
   export_posthog_env
 
@@ -369,6 +420,7 @@ run_product_tests() {
   install_host_packages true
   raise_open_file_limit
   start_docker
+  load_cached_docker_images
   ensure_uv_and_python
   export_posthog_env
 
@@ -441,6 +493,7 @@ run_check_migrations() {
   install_host_packages true
   raise_open_file_limit
   start_docker
+  load_cached_docker_images
   ensure_uv_and_python
   export_posthog_env
   export CLICKHOUSE_SERVER_IMAGE="${CLICKHOUSE_SERVER_IMAGE:-$(jq -er .oldest_supported .github/clickhouse-versions.json)}"

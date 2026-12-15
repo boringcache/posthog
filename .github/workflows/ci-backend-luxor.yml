@@ -7,10 +7,11 @@ on:
   workflow_dispatch:
     inputs:
       suite:
-        description: Suite to run (all, django-core, django-json, django-legacy, django-temporal, product-tests, checks)
+        description: Suite to run (all, django-all, django-core, django-json, django-legacy, django-temporal, product-tests, checks)
         type: choice
         options:
           - all
+          - django-all
           - django-core
           - django-json
           - django-legacy
@@ -197,7 +198,7 @@ jobs:
   django-core:
     name: Django Core (${{ needs.discover.outputs.core_shards }} Luxor shards)
     needs: [discover, prepare]
-    if: inputs.suite == 'all' || inputs.suite == 'django-core'
+    if: inputs.suite == 'all' || inputs.suite == 'django-all' || inputs.suite == 'django-core'
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     permissions:
@@ -242,7 +243,7 @@ jobs:
   django-json:
     name: Django JSON targets (${{ needs.discover.outputs.json_shards }} Luxor shards)
     needs: [discover, prepare]
-    if: inputs.suite == 'all' || inputs.suite == 'django-json'
+    if: inputs.suite == 'all' || inputs.suite == 'django-all' || inputs.suite == 'django-json'
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     permissions:
@@ -287,7 +288,7 @@ jobs:
   django-legacy:
     name: Django Legacy PoE (${{ needs.discover.outputs.legacy_shards }} Luxor shards)
     needs: [discover, prepare]
-    if: inputs.suite == 'all' || inputs.suite == 'django-legacy'
+    if: inputs.suite == 'all' || inputs.suite == 'django-all' || inputs.suite == 'django-legacy'
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     permissions:
@@ -332,7 +333,7 @@ jobs:
   django-temporal:
     name: Django Temporal (${{ needs.discover.outputs.temporal_shards }} Luxor shards)
     needs: [discover, prepare]
-    if: inputs.suite == 'all' || inputs.suite == 'django-temporal'
+    if: inputs.suite == 'all' || inputs.suite == 'django-all' || inputs.suite == 'django-temporal'
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     permissions:

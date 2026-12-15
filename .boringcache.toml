@@ -2,10 +2,10 @@ workspace = "boringcache/posthog-pilot"
 
 [remotes.luxor]
 provider = "luxor"
-cpus = 4
-memory-mb = 16384
+cpus = 2
+memory-mb = 8192
 disk-gb = 40
-max-workers = 12
+max-workers = 30
 queue-shards = true
 fallback = "fail"
 

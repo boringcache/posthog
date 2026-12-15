@@ -87,12 +87,21 @@ install_host_packages() {
     libxcb-randr0 libxcb-render-util0 libxcb-xinerama0 libxcb-xinput0
     libxcb-xfixes0 x11-utils libxcb-cursor0 libopengl0 jq
   )
-  if [[ "$need_docker" == "true" ]]; then
+  local host_docker=false
+  if command -v docker >/dev/null 2>&1 && docker compose version >/dev/null 2>&1; then
+    host_docker=true
+  elif [[ "$need_docker" == "true" ]]; then
     pkgs+=(docker.io docker-compose-v2)
   fi
   if [[ "$cache_debs" != "true" ]] && compgen -G ".cache/tools/apt-debs/*.deb" >/dev/null 2>&1; then
-    local t0=$SECONDS
-    if "${ROOT[@]}" dpkg -i .cache/tools/apt-debs/*.deb >/tmp/apt-install.log 2>&1; then
+    local t0=$SECONDS debs=() deb
+    for deb in .cache/tools/apt-debs/*.deb; do
+      if [[ "$host_docker" == "true" ]] && [[ "${deb##*/}" =~ ^(docker\.io|docker-compose-v2|containerd|runc)_ ]]; then
+        continue
+      fi
+      debs+=("$deb")
+    done
+    if "${ROOT[@]}" dpkg -i "${debs[@]}" >/tmp/apt-install.log 2>&1; then
       echo "worker: installed cached apt packages in $((SECONDS - t0))s"
       return 0
     fi

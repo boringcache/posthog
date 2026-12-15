@@ -53,3 +53,57 @@ outputs = ["test-results"]
 [profiles.checks]
 entries = ["source", "venv", "tools", "schema"]
 outputs = ["test-results"]
+
+[remotes.luxor-runner]
+provider = "github"
+repository = "boringcache/posthog"
+workflow = "boringcache-run.yml"
+ref = "boringcache-luxor-ci"
+
+[remotes.luxor-runner.worker]
+timeout-seconds = 3600
+
+[entries.runner-venv]
+tag = "posthog-luxor-91bf421c-venv"
+path = ".venv"
+no-platform = true
+
+[entries.runner-tools]
+tag = "posthog-luxor-91bf421c-tools-v2"
+path = ".cache/tools"
+no-platform = true
+
+[entries.runner-schema]
+tag = "posthog-luxor-91bf421c-schema"
+path = ".cache/schema"
+no-platform = true
+
+[entries.runner-temporal]
+tag = "posthog-luxor-91bf421c-temporal"
+path = ".cache/temporal"
+no-platform = true
+
+[entries.runner-timings]
+tag = "posthog-luxor-91bf421c-timings"
+path = ".cache/timings"
+no-platform = true
+
+[profiles.runner-core]
+remote = "luxor-runner"
+entries = ["runner-venv", "runner-tools", "runner-schema", "runner-temporal", "runner-timings"]
+command = ["bash", ".github/scripts/boringcache-luxor-worker.sh", "django-core"]
+
+[profiles.runner-json]
+remote = "luxor-runner"
+entries = ["runner-venv", "runner-tools", "runner-schema", "runner-temporal", "runner-timings"]
+command = ["bash", ".github/scripts/boringcache-luxor-worker.sh", "django-json"]
+
+[profiles.runner-legacy]
+remote = "luxor-runner"
+entries = ["runner-venv", "runner-tools", "runner-schema", "runner-temporal", "runner-timings"]
+command = ["bash", ".github/scripts/boringcache-luxor-worker.sh", "django-legacy"]
+
+[profiles.runner-temporal]
+remote = "luxor-runner"
+entries = ["runner-venv", "runner-tools", "runner-schema", "runner-temporal", "runner-timings"]
+command = ["bash", ".github/scripts/boringcache-luxor-worker.sh", "django-temporal"]

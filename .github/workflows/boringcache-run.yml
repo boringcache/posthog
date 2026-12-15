@@ -1,0 +1,85 @@
+name: BoringCache run
+run-name: BoringCache / ${{ inputs.profile }} ${{ inputs.shard }} / ${{ inputs.request_id }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      request_id:
+        required: true
+        type: string
+      commit:
+        required: true
+        type: string
+      profile:
+        required: true
+        type: string
+      shards:
+        type: string
+      shard:
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  run:
+    runs-on: ${{ vars.LUXOR_RUNNER_LABEL }}
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Validate dispatch
+        shell: bash
+        env:
+          EXPECTED_COMMIT: ${{ inputs.commit }}
+          REQUEST_ID: ${{ inputs.request_id }}
+          PROFILE: ${{ inputs.profile }}
+          SHARDS: ${{ inputs.shards }}
+          SHARD: ${{ inputs.shard }}
+        run: |
+          [[ "$GITHUB_REF" == refs/heads/boringcache-luxor-ci && "$GITHUB_SHA" == "$EXPECTED_COMMIT" ]]
+          [[ "$REQUEST_ID" =~ ^[0-9a-f]{32}$ ]]
+          [[ "$PROFILE" =~ ^runner-(core|json|legacy|temporal)$ ]]
+          [[ -z "$SHARDS" && "$SHARD" =~ ^[1-9][0-9]{0,2}/[1-9][0-9]{0,2}$ ]]
+
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - uses: boringcache/one@f3d11a0e2bc6ae4f35c2bf86fafa4b80e1ba3237 # v1.53.1
+        with:
+          mode: archive
+          cache-profiles: ${{ inputs.profile }}
+          lookup-only: true
+          save: never
+          trust-policy: auto
+          fail-on-cache-error: true
+
+      - name: Run the profile
+        shell: bash
+        env:
+          BC_REQUEST_ID: ${{ inputs.request_id }}
+          BC_PROFILE: ${{ inputs.profile }}
+          BC_SHARD: ${{ inputs.shard }}
+          BC_RESULT_DIRECTORY: ${{ runner.temp }}/boringcache-dispatch-result
+        run: bash .github/scripts/boringcache-run.sh
+
+      - name: Upload the exit status
+        if: ${{ !cancelled() && (success() || failure()) }}
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: boringcache-${{ inputs.request_id }}-result
+          path: ${{ runner.temp }}/boringcache-dispatch-result/result.json
+          if-no-files-found: ignore
+          retention-days: 1
+
+      - name: Upload test results
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: results-${{ inputs.request_id }}
+          path: test-results/
+          if-no-files-found: ignore
+          retention-days: 7

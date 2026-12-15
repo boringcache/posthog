@@ -238,7 +238,19 @@ export_posthog_env() {
   export GITHUB_ACTIONS=true
   export COMPOSE_PROJECT_NAME=posthog
   export COMPOSE_PROFILES=temporal,azure
-  export COMPOSE_FILE="docker-compose.dev.yml:docker-compose.profiles.yml"
+  local compose_file=docker-compose.dev.yml
+  if [[ "$USING_CACHED_REPO" == "false" ]]; then
+    # Docker on the runner expands host-gateway to an invalid address.
+    local host_ip
+    host_ip=$(docker network inspect bridge --format '{{(index .IPAM.Config 0).Gateway}}' 2>/dev/null || true)
+    if [[ ! "$host_ip" =~ ^([0-9]{1,3}\.){3}[0-9]{1,3}$ ]]; then
+      host_ip=$(ip -o -4 address show scope global | awk 'NR == 1 {split($4, a, "/"); print a[1]}')
+    fi
+    [[ "$host_ip" =~ ^([0-9]{1,3}\.){3}[0-9]{1,3}$ ]] || { echo "worker: no host IPv4 address for Compose" >&2; return 1; }
+    compose_file=docker-compose.runner.yml
+    sed "s/:host-gateway'/:$host_ip'/g" docker-compose.dev.yml > "$compose_file"
+  fi
+  export COMPOSE_FILE="$compose_file:docker-compose.profiles.yml"
   export WAIT_FOR_DOCKER_REGISTRY_MIRROR="mirror.gcr.io"
   export WAIT_FOR_DOCKER_LAUNCH_RETRY_DELAY=5
   export TEMPORAL_VERSION_CHECK_DISABLED=1

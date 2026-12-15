@@ -53,7 +53,7 @@ publish_one() {
   else
     docker pull -q "$image" >/dev/null
   fi
-  boringcache docker push "$image" "$path" -w "$WORKSPACE"
+  boringcache docker push "$image" --as "$path" -w "$WORKSPACE"
   echo "registry: published $image as $MIRROR/$path in $((SECONDS - t0))s"
 }
 

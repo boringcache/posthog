@@ -10,7 +10,25 @@ RUST_TOOLCHAIN="1.91.1"
 GO_VERSION="1.27.3"
 GO_SHA256="65efbc80fdc1fa2cd2631cad5b481777a68e8725f34e89f50fc6ac714e379b40"
 
-OUT="$PWD/test-results"
+LAUNCH_DIR="$PWD"
+USING_CACHED_REPO=false
+if [[ -d "$LAUNCH_DIR/repo" ]]; then
+  USING_CACHED_REPO=true
+  mkdir -p "$LAUNCH_DIR/repo/.cache" "$LAUNCH_DIR/state"
+  if [[ -d "$LAUNCH_DIR/state/venv" ]]; then
+    rm -rf "$LAUNCH_DIR/repo/.venv"
+    mv "$LAUNCH_DIR/state/venv" "$LAUNCH_DIR/repo/.venv"
+  fi
+  for d in tools schema temporal docker-images timings; do
+    if [[ -d "$LAUNCH_DIR/state/$d" ]]; then
+      rm -rf "$LAUNCH_DIR/repo/.cache/$d"
+      mv "$LAUNCH_DIR/state/$d" "$LAUNCH_DIR/repo/.cache/$d"
+    fi
+  done
+  cd "$LAUNCH_DIR/repo"
+fi
+
+OUT="$LAUNCH_DIR/test-results"
 mkdir -p "$OUT" "$PWD/.cache/tmp"
 export RUNNER_TEMP="$PWD/.cache/tmp"
 export GITHUB_WORKSPACE="$PWD"
@@ -34,6 +52,19 @@ cleanup() {
   fi
   if [[ -n "$DOCKERD_PID" ]]; then
     kill "$DOCKERD_PID" 2>/dev/null || true
+  fi
+  if [[ "$MODE" == "prepare" && "$USING_CACHED_REPO" == "true" ]]; then
+    mkdir -p "$LAUNCH_DIR/state"
+    if [[ -d "$LAUNCH_DIR/repo/.venv" ]]; then
+      rm -rf "$LAUNCH_DIR/state/venv"
+      mv "$LAUNCH_DIR/repo/.venv" "$LAUNCH_DIR/state/venv"
+    fi
+    for d in tools schema temporal docker-images; do
+      if [[ -d "$LAUNCH_DIR/repo/.cache/$d" ]]; then
+        rm -rf "$LAUNCH_DIR/state/$d"
+        mv "$LAUNCH_DIR/repo/.cache/$d" "$LAUNCH_DIR/state/$d"
+      fi
+    done
   fi
 }
 trap cleanup EXIT

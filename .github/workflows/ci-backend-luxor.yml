@@ -36,7 +36,7 @@ concurrency:
 
 jobs:
   discover:
-    name: Discover upstream shard plan
+    name: Discover upstream shard plan & cache source
     if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -52,25 +52,51 @@ jobs:
       product_shards: ${{ steps.plan.outputs.product_shards }}
       clickhouse_oldest: ${{ steps.plan.outputs.clickhouse_oldest }}
       clickhouse_local: ${{ steps.plan.outputs.clickhouse_local }}
+      source_tag: ${{ steps.launch.outputs.source_tag }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
           persist-credentials: false
-      - uses: ./.github/actions/setup-pnpm
-      - uses: ./.github/actions/setup-turbo
-      - uses: ./.github/actions/setup-uv
-        with:
-          enable-cache: false
-          save-cache: false
+      - name: Prepare BoringCache launch config
+        id: launch
+        run: |
+          set -euo pipefail
+          source_tag="posthog-luxor-source-${GITHUB_SHA:0:12}"
+          echo "source_tag=$source_tag" >> "$GITHUB_OUTPUT"
+          mkdir -p "$RUNNER_TEMP/bc-launch"
+          sed "s|__SOURCE_TAG__|$source_tag|g" .boringcache.toml > "$RUNNER_TEMP/bc-launch/.boringcache.toml"
+          cp .github/scripts/boringcache-luxor-worker.sh "$RUNNER_TEMP/bc-launch/worker.sh"
       - name: Set up BoringCache
         uses: boringcache/one@f3d11a0e2bc6ae4f35c2bf86fafa4b80e1ba3237 # v1.53.1
         with:
+          working-directory: ${{ runner.temp }}/bc-launch
           mode: archive
           cache-profiles: prepare
           lookup-only: true
           save: never
           trust-policy: auto
           fail-on-cache-error: true
+      - name: Cache repository checkout once in BoringCache CAS
+        env:
+          SOURCE_TAG: ${{ steps.launch.outputs.source_tag }}
+        run: |
+          set -euo pipefail
+          status=$(boringcache check boringcache/posthog-pilot "$SOURCE_TAG" --no-platform --json | jq -r '.results[0].status')
+          echo "source cache $SOURCE_TAG: $status"
+          if [[ "$status" != "hit" ]]; then
+            rm -rf "$RUNNER_TEMP/bc-launch/repo"
+            mkdir -p "$RUNNER_TEMP/bc-launch/repo"
+            git checkout-index -a --prefix="$RUNNER_TEMP/bc-launch/repo/"
+            cp -a .git "$RUNNER_TEMP/bc-launch/repo/.git"
+            (cd "$RUNNER_TEMP/bc-launch" && boringcache run --local --entry source --no-git --skip-restore --write --fail-on-cache-error -- true)
+            rm -rf "$RUNNER_TEMP/bc-launch/repo"
+          fi
+      - uses: ./.github/actions/setup-pnpm
+      - uses: ./.github/actions/setup-turbo
+      - uses: ./.github/actions/setup-uv
+        with:
+          enable-cache: false
+          save-cache: false
       - name: Compute upstream auto-balanced shard plan
         id: plan
         env:
@@ -93,9 +119,9 @@ jobs:
           fi
 
           result=$(node .github/scripts/turbo-discover.js)
-          mkdir -p .cache/timings
-          cp -a .test_durations* .cache/timings/ 2>/dev/null || true
-          jq -c '.matrix' <<< "$result" > .cache/timings/product-matrix.json
+          mkdir -p "$RUNNER_TEMP/bc-launch/state/timings"
+          cp -a .test_durations* "$RUNNER_TEMP/bc-launch/state/timings/" 2>/dev/null || true
+          jq -c '.matrix' <<< "$result" > "$RUNNER_TEMP/bc-launch/state/timings/product-matrix.json"
 
           core_shards=$(jq -r '.django_shards.core // 10' <<< "$result")
           json_shards=$(jq -r '.django_shards.json_targets // 14' <<< "$result")
@@ -128,11 +154,11 @@ jobs:
           } >> "$GITHUB_OUTPUT"
 
           echo "Upstream shard plan: core=$core_shards json=$json_shards legacy=$legacy_shards temporal=$temporal_shards products=$product_shards"
-          boringcache run --local --entry timings --no-git --skip-restore --write --force --fail-on-cache-error -- true
+          (cd "$RUNNER_TEMP/bc-launch" && boringcache run --local --entry timings --no-git --skip-restore --write --force --fail-on-cache-error -- true)
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         with:
           name: upstream-shard-plan
-          path: .cache/timings/
+          path: ${{ runner.temp }}/bc-launch/state/timings/
           retention-days: 7
 
   sdk-major-guard:
@@ -161,9 +187,25 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
           persist-credentials: false
+          sparse-checkout: |
+            .boringcache.toml
+            .github/scripts/boringcache-luxor-worker.sh
+          sparse-checkout-cone-mode: false
+      - name: Prepare minimal Luxor launch directory
+        env:
+          SOURCE_TAG: ${{ needs.discover.outputs.source_tag }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/bc-launch"
+          sed "s|__SOURCE_TAG__|$SOURCE_TAG|g" .boringcache.toml > "$RUNNER_TEMP/bc-launch/.boringcache.toml"
+          cp .github/scripts/boringcache-luxor-worker.sh "$RUNNER_TEMP/bc-launch/worker.sh"
+          git -C "$RUNNER_TEMP/bc-launch" init -q
+          git -C "$RUNNER_TEMP/bc-launch" add .boringcache.toml worker.sh
+          git -C "$RUNNER_TEMP/bc-launch" -c user.name=ci -c user.email=ci@local commit -q -m launch
       - name: Set up BoringCache
         uses: boringcache/one@f3d11a0e2bc6ae4f35c2bf86fafa4b80e1ba3237 # v1.53.1
         with:
+          working-directory: ${{ runner.temp }}/bc-launch
           mode: archive
           cache-profiles: prepare
           lookup-only: true
@@ -171,6 +213,7 @@ jobs:
           trust-policy: auto
           fail-on-cache-error: true
       - name: Warm prepared caches on Luxor if missing
+        working-directory: ${{ runner.temp }}/bc-launch
         env:
           LUXOR_API_KEY: ${{ secrets.LUXOR_API_KEY }}
           CLICKHOUSE_SERVER_IMAGE: ${{ needs.discover.outputs.clickhouse_oldest }}
@@ -186,11 +229,12 @@ jobs:
             fi
           done
           if [[ "$missing" == "true" || "$FORCE_PREPARE" == "true" ]]; then
-            boringcache run --profile prepare --remote luxor --no-git --write --force \
+            extra=()
+            if [[ "$FORCE_PREPARE" == "true" ]]; then extra=(--force); fi
+            boringcache run --profile prepare --remote luxor --no-git --write "${extra[@]}" \
               --fail-on-cache-error \
-              --checkout "https://github.com/$GITHUB_REPOSITORY.git" \
               --env CLICKHOUSE_SERVER_IMAGE \
-              -- bash .github/scripts/boringcache-luxor-worker.sh prepare
+              -- bash worker.sh prepare
           else
             echo "All prepared caches hit; skipping Luxor prepare run."
           fi
@@ -208,8 +252,24 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
           persist-credentials: false
+          sparse-checkout: |
+            .boringcache.toml
+            .github/scripts/boringcache-luxor-worker.sh
+          sparse-checkout-cone-mode: false
+      - name: Prepare minimal Luxor launch directory
+        env:
+          SOURCE_TAG: ${{ needs.discover.outputs.source_tag }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/bc-launch"
+          sed "s|__SOURCE_TAG__|$SOURCE_TAG|g" .boringcache.toml > "$RUNNER_TEMP/bc-launch/.boringcache.toml"
+          cp .github/scripts/boringcache-luxor-worker.sh "$RUNNER_TEMP/bc-launch/worker.sh"
+          git -C "$RUNNER_TEMP/bc-launch" init -q
+          git -C "$RUNNER_TEMP/bc-launch" add .boringcache.toml worker.sh
+          git -C "$RUNNER_TEMP/bc-launch" -c user.name=ci -c user.email=ci@local commit -q -m launch
       - uses: boringcache/one@f3d11a0e2bc6ae4f35c2bf86fafa4b80e1ba3237 # v1.53.1
         with:
+          working-directory: ${{ runner.temp }}/bc-launch
           mode: archive
           cache-profiles: backend
           lookup-only: true
@@ -217,6 +277,7 @@ jobs:
           trust-policy: auto
           fail-on-cache-error: true
       - name: Run Django Core shards on Luxor
+        working-directory: ${{ runner.temp }}/bc-launch
         env:
           LUXOR_API_KEY: ${{ secrets.LUXOR_API_KEY }}
           CLICKHOUSE_SERVER_IMAGE: ${{ needs.discover.outputs.clickhouse_oldest }}
@@ -227,16 +288,15 @@ jobs:
           if [[ "$SHARDS" == "1" ]]; then placement=(--shard 1/1); fi
           boringcache run --profile backend --remote luxor "${placement[@]}" \
             --no-git --read-only --fail-on-cache-miss --fail-on-cache-error \
-            --checkout "https://github.com/$GITHUB_REPOSITORY.git" \
             --env CLICKHOUSE_SERVER_IMAGE \
-            -- bash .github/scripts/boringcache-luxor-worker.sh django-core
+            -- bash worker.sh django-core
       - if: always()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         with:
           name: results-django-core
           path: |
-            boringcache-results/
-            test-results/
+            ${{ runner.temp }}/bc-launch/boringcache-results/
+            ${{ runner.temp }}/bc-launch/test-results/
           if-no-files-found: ignore
           retention-days: 7
 
@@ -253,8 +313,24 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
           persist-credentials: false
+          sparse-checkout: |
+            .boringcache.toml
+            .github/scripts/boringcache-luxor-worker.sh
+          sparse-checkout-cone-mode: false
+      - name: Prepare minimal Luxor launch directory
+        env:
+          SOURCE_TAG: ${{ needs.discover.outputs.source_tag }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/bc-launch"
+          sed "s|__SOURCE_TAG__|$SOURCE_TAG|g" .boringcache.toml > "$RUNNER_TEMP/bc-launch/.boringcache.toml"
+          cp .github/scripts/boringcache-luxor-worker.sh "$RUNNER_TEMP/bc-launch/worker.sh"
+          git -C "$RUNNER_TEMP/bc-launch" init -q
+          git -C "$RUNNER_TEMP/bc-launch" add .boringcache.toml worker.sh
+          git -C "$RUNNER_TEMP/bc-launch" -c user.name=ci -c user.email=ci@local commit -q -m launch
       - uses: boringcache/one@f3d11a0e2bc6ae4f35c2bf86fafa4b80e1ba3237 # v1.53.1
         with:
+          working-directory: ${{ runner.temp }}/bc-launch
           mode: archive
           cache-profiles: backend
           lookup-only: true
@@ -262,6 +338,7 @@ jobs:
           trust-policy: auto
           fail-on-cache-error: true
       - name: Run Django JSON target shards on Luxor
+        working-directory: ${{ runner.temp }}/bc-launch
         env:
           LUXOR_API_KEY: ${{ secrets.LUXOR_API_KEY }}
           CLICKHOUSE_SERVER_IMAGE: ${{ needs.discover.outputs.clickhouse_oldest }}
@@ -272,16 +349,15 @@ jobs:
           if [[ "$SHARDS" == "1" ]]; then placement=(--shard 1/1); fi
           boringcache run --profile backend --remote luxor "${placement[@]}" \
             --no-git --read-only --fail-on-cache-miss --fail-on-cache-error \
-            --checkout "https://github.com/$GITHUB_REPOSITORY.git" \
             --env CLICKHOUSE_SERVER_IMAGE \
-            -- bash .github/scripts/boringcache-luxor-worker.sh django-json
+            -- bash worker.sh django-json
       - if: always()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         with:
           name: results-django-json
           path: |
-            boringcache-results/
-            test-results/
+            ${{ runner.temp }}/bc-launch/boringcache-results/
+            ${{ runner.temp }}/bc-launch/test-results/
           if-no-files-found: ignore
           retention-days: 7
 
@@ -298,8 +374,24 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
           persist-credentials: false
+          sparse-checkout: |
+            .boringcache.toml
+            .github/scripts/boringcache-luxor-worker.sh
+          sparse-checkout-cone-mode: false
+      - name: Prepare minimal Luxor launch directory
+        env:
+          SOURCE_TAG: ${{ needs.discover.outputs.source_tag }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/bc-launch"
+          sed "s|__SOURCE_TAG__|$SOURCE_TAG|g" .boringcache.toml > "$RUNNER_TEMP/bc-launch/.boringcache.toml"
+          cp .github/scripts/boringcache-luxor-worker.sh "$RUNNER_TEMP/bc-launch/worker.sh"
+          git -C "$RUNNER_TEMP/bc-launch" init -q
+          git -C "$RUNNER_TEMP/bc-launch" add .boringcache.toml worker.sh
+          git -C "$RUNNER_TEMP/bc-launch" -c user.name=ci -c user.email=ci@local commit -q -m launch
       - uses: boringcache/one@f3d11a0e2bc6ae4f35c2bf86fafa4b80e1ba3237 # v1.53.1
         with:
+          working-directory: ${{ runner.temp }}/bc-launch
           mode: archive
           cache-profiles: backend
           lookup-only: true
@@ -307,6 +399,7 @@ jobs:
           trust-policy: auto
           fail-on-cache-error: true
       - name: Run Django Legacy PoE shards on Luxor
+        working-directory: ${{ runner.temp }}/bc-launch
         env:
           LUXOR_API_KEY: ${{ secrets.LUXOR_API_KEY }}
           CLICKHOUSE_SERVER_IMAGE: ${{ needs.discover.outputs.clickhouse_oldest }}
@@ -317,16 +410,15 @@ jobs:
           if [[ "$SHARDS" == "1" ]]; then placement=(--shard 1/1); fi
           boringcache run --profile backend --remote luxor "${placement[@]}" \
             --no-git --read-only --fail-on-cache-miss --fail-on-cache-error \
-            --checkout "https://github.com/$GITHUB_REPOSITORY.git" \
             --env CLICKHOUSE_SERVER_IMAGE \
-            -- bash .github/scripts/boringcache-luxor-worker.sh django-legacy
+            -- bash worker.sh django-legacy
       - if: always()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         with:
           name: results-django-legacy
           path: |
-            boringcache-results/
-            test-results/
+            ${{ runner.temp }}/bc-launch/boringcache-results/
+            ${{ runner.temp }}/bc-launch/test-results/
           if-no-files-found: ignore
           retention-days: 7
 
@@ -343,8 +435,24 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
           persist-credentials: false
+          sparse-checkout: |
+            .boringcache.toml
+            .github/scripts/boringcache-luxor-worker.sh
+          sparse-checkout-cone-mode: false
+      - name: Prepare minimal Luxor launch directory
+        env:
+          SOURCE_TAG: ${{ needs.discover.outputs.source_tag }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/bc-launch"
+          sed "s|__SOURCE_TAG__|$SOURCE_TAG|g" .boringcache.toml > "$RUNNER_TEMP/bc-launch/.boringcache.toml"
+          cp .github/scripts/boringcache-luxor-worker.sh "$RUNNER_TEMP/bc-launch/worker.sh"
+          git -C "$RUNNER_TEMP/bc-launch" init -q
+          git -C "$RUNNER_TEMP/bc-launch" add .boringcache.toml worker.sh
+          git -C "$RUNNER_TEMP/bc-launch" -c user.name=ci -c user.email=ci@local commit -q -m launch
       - uses: boringcache/one@f3d11a0e2bc6ae4f35c2bf86fafa4b80e1ba3237 # v1.53.1
         with:
+          working-directory: ${{ runner.temp }}/bc-launch
           mode: archive
           cache-profiles: backend
           lookup-only: true
@@ -352,6 +460,7 @@ jobs:
           trust-policy: auto
           fail-on-cache-error: true
       - name: Run Django Temporal shards on Luxor
+        working-directory: ${{ runner.temp }}/bc-launch
         env:
           LUXOR_API_KEY: ${{ secrets.LUXOR_API_KEY }}
           CLICKHOUSE_SERVER_IMAGE: ${{ needs.discover.outputs.clickhouse_oldest }}
@@ -362,16 +471,15 @@ jobs:
           if [[ "$SHARDS" == "1" ]]; then placement=(--shard 1/1); fi
           boringcache run --profile backend --remote luxor "${placement[@]}" \
             --no-git --read-only --fail-on-cache-miss --fail-on-cache-error \
-            --checkout "https://github.com/$GITHUB_REPOSITORY.git" \
             --env CLICKHOUSE_SERVER_IMAGE \
-            -- bash .github/scripts/boringcache-luxor-worker.sh django-temporal
+            -- bash worker.sh django-temporal
       - if: always()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         with:
           name: results-django-temporal
           path: |
-            boringcache-results/
-            test-results/
+            ${{ runner.temp }}/bc-launch/boringcache-results/
+            ${{ runner.temp }}/bc-launch/test-results/
           if-no-files-found: ignore
           retention-days: 7
 
@@ -388,8 +496,24 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
           persist-credentials: false
+          sparse-checkout: |
+            .boringcache.toml
+            .github/scripts/boringcache-luxor-worker.sh
+          sparse-checkout-cone-mode: false
+      - name: Prepare minimal Luxor launch directory
+        env:
+          SOURCE_TAG: ${{ needs.discover.outputs.source_tag }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/bc-launch"
+          sed "s|__SOURCE_TAG__|$SOURCE_TAG|g" .boringcache.toml > "$RUNNER_TEMP/bc-launch/.boringcache.toml"
+          cp .github/scripts/boringcache-luxor-worker.sh "$RUNNER_TEMP/bc-launch/worker.sh"
+          git -C "$RUNNER_TEMP/bc-launch" init -q
+          git -C "$RUNNER_TEMP/bc-launch" add .boringcache.toml worker.sh
+          git -C "$RUNNER_TEMP/bc-launch" -c user.name=ci -c user.email=ci@local commit -q -m launch
       - uses: boringcache/one@f3d11a0e2bc6ae4f35c2bf86fafa4b80e1ba3237 # v1.53.1
         with:
+          working-directory: ${{ runner.temp }}/bc-launch
           mode: archive
           cache-profiles: backend
           lookup-only: true
@@ -397,6 +521,7 @@ jobs:
           trust-policy: auto
           fail-on-cache-error: true
       - name: Run upstream auto-balanced Product test shards on Luxor
+        working-directory: ${{ runner.temp }}/bc-launch
         env:
           LUXOR_API_KEY: ${{ secrets.LUXOR_API_KEY }}
           CLICKHOUSE_SERVER_IMAGE: ${{ needs.discover.outputs.clickhouse_local }}
@@ -407,16 +532,15 @@ jobs:
           if [[ "$SHARDS" == "1" ]]; then placement=(--shard 1/1); fi
           boringcache run --profile backend --remote luxor "${placement[@]}" \
             --no-git --read-only --fail-on-cache-miss --fail-on-cache-error \
-            --checkout "https://github.com/$GITHUB_REPOSITORY.git" \
             --env CLICKHOUSE_SERVER_IMAGE \
-            -- bash .github/scripts/boringcache-luxor-worker.sh product-tests
+            -- bash worker.sh product-tests
       - if: always()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         with:
           name: results-product-tests
           path: |
-            boringcache-results/
-            test-results/
+            ${{ runner.temp }}/bc-launch/boringcache-results/
+            ${{ runner.temp }}/bc-launch/test-results/
           if-no-files-found: ignore
           retention-days: 7
 
@@ -437,8 +561,24 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
           persist-credentials: false
+          sparse-checkout: |
+            .boringcache.toml
+            .github/scripts/boringcache-luxor-worker.sh
+          sparse-checkout-cone-mode: false
+      - name: Prepare minimal Luxor launch directory
+        env:
+          SOURCE_TAG: ${{ needs.discover.outputs.source_tag }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/bc-launch"
+          sed "s|__SOURCE_TAG__|$SOURCE_TAG|g" .boringcache.toml > "$RUNNER_TEMP/bc-launch/.boringcache.toml"
+          cp .github/scripts/boringcache-luxor-worker.sh "$RUNNER_TEMP/bc-launch/worker.sh"
+          git -C "$RUNNER_TEMP/bc-launch" init -q
+          git -C "$RUNNER_TEMP/bc-launch" add .boringcache.toml worker.sh
+          git -C "$RUNNER_TEMP/bc-launch" -c user.name=ci -c user.email=ci@local commit -q -m launch
       - uses: boringcache/one@f3d11a0e2bc6ae4f35c2bf86fafa4b80e1ba3237 # v1.53.1
         with:
+          working-directory: ${{ runner.temp }}/bc-launch
           mode: archive
           cache-profiles: checks
           lookup-only: true
@@ -446,6 +586,7 @@ jobs:
           trust-policy: auto
           fail-on-cache-error: true
       - name: Run ${{ matrix.check }} on Luxor
+        working-directory: ${{ runner.temp }}/bc-launch
         env:
           LUXOR_API_KEY: ${{ secrets.LUXOR_API_KEY }}
           CLICKHOUSE_SERVER_IMAGE: ${{ needs.discover.outputs.clickhouse_oldest }}
@@ -454,9 +595,8 @@ jobs:
           set -euo pipefail
           boringcache run --profile checks --remote luxor \
             --no-git --read-only --fail-on-cache-miss --fail-on-cache-error \
-            --checkout "https://github.com/$GITHUB_REPOSITORY.git" \
             --env CLICKHOUSE_SERVER_IMAGE \
-            -- bash .github/scripts/boringcache-luxor-worker.sh "$CHECK_MODE"
+            -- bash worker.sh "$CHECK_MODE"
 
   django_tests:
     name: Backend CI Pass

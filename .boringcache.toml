@@ -12,44 +12,49 @@ fallback = "fail"
 [remotes.luxor.worker]
 timeout-seconds = 2700
 
+[entries.source]
+tag = "__SOURCE_TAG__"
+path = "repo"
+no-platform = true
+
 [entries.venv]
 tag = "posthog-luxor-91bf421c-venv"
-path = ".venv"
+path = "state/venv"
 no-platform = true
 
 [entries.tools]
 tag = "posthog-luxor-91bf421c-tools-v2"
-path = ".cache/tools"
+path = "state/tools"
 no-platform = true
 
 [entries.schema]
 tag = "posthog-luxor-91bf421c-schema"
-path = ".cache/schema"
+path = "state/schema"
 no-platform = true
 
 [entries.temporal]
 tag = "posthog-luxor-91bf421c-temporal"
-path = ".cache/temporal"
+path = "state/temporal"
 no-platform = true
 
 [entries.docker-images]
 tag = "posthog-luxor-91bf421c-docker-images"
-path = ".cache/docker-images"
+path = "state/docker-images"
 no-platform = true
 
 [entries.timings]
 tag = "posthog-luxor-91bf421c-timings"
-path = ".cache/timings"
+path = "state/timings"
 no-platform = true
 
 [profiles.prepare]
-entries = ["venv", "tools", "schema", "temporal", "docker-images"]
+entries = ["source", "venv", "tools", "schema", "temporal", "docker-images"]
 outputs = ["test-results"]
 
 [profiles.backend]
-entries = ["venv", "tools", "schema", "temporal", "docker-images", "timings"]
+entries = ["source", "venv", "tools", "schema", "temporal", "docker-images", "timings"]
 outputs = ["test-results"]
 
 [profiles.checks]
-entries = ["venv", "tools", "schema", "docker-images"]
+entries = ["source", "venv", "tools", "schema", "docker-images"]
 outputs = ["test-results"]

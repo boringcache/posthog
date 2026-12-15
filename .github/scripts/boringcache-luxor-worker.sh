@@ -10,6 +10,7 @@ RUST_TOOLCHAIN="1.91.1"
 GO_VERSION="1.27.3"
 GO_SHA256="65efbc80fdc1fa2cd2631cad5b481777a68e8725f34e89f50fc6ac714e379b40"
 
+WORKER_STARTED=$SECONDS
 LAUNCH_DIR="$PWD"
 USING_CACHED_REPO=false
 if [[ -d "$LAUNCH_DIR/repo" ]]; then
@@ -123,6 +124,36 @@ raise_open_file_limit() {
     "${BORINGCACHE_SHARD_NUMBER:-1}" "${BORINGCACHE_SHARD_COUNT:-1}" \
     "$(nproc)" "$(free -m | awk '/^Mem:/{print $2}')" \
     "$(ulimit -Sn)" "$(ulimit -Hn)"
+}
+
+mark() {
+  echo "worker: +$((SECONDS - WORKER_STARTED))s $*"
+}
+
+probe_host() {
+  local model t0 t1 sha_ms fsync_ms probe=/var/lib/docker/.boringcache-fsync-probe
+  model=$(awk -F': ' '/^model name/{print $2; exit}' /proc/cpuinfo)
+  t0=${EPOCHREALTIME/[.,]/}
+  head -c 268435456 /dev/zero | sha256sum >/dev/null
+  t1=${EPOCHREALTIME/[.,]/}
+  sha_ms=$(( (t1 - t0) / 1000 ))
+  t0=${EPOCHREALTIME/[.,]/}
+  "${ROOT[@]}" dd if=/dev/zero of="$probe" bs=8k count=200 oflag=dsync status=none
+  t1=${EPOCHREALTIME/[.,]/}
+  "${ROOT[@]}" rm -f "$probe"
+  fsync_ms=$(( (t1 - t0) / 200 ))
+  printf 'worker: host cpu="%s" sha256_256MiB=%sms fsync_8KiB=%sus docker_disk="%s"\n' \
+    "$model" "$sha_ms" "$fsync_ms" "$(df -h /var/lib/docker | awk 'NR==2 {print $1 " " $2}')"
+}
+
+cpu_since() {
+  awk -v before="$1" 'NR == 1 {
+    split(before, b, " ")
+    for (i = 2; i <= 9; i++) { total += $i - b[i] }
+    printf "worker: pytest cpu user=%.0f%% system=%.0f%% iowait=%.0f%% steal=%.0f%% idle=%.0f%%\n",
+      100 * ($2 - b[2] + $3 - b[3]) / total, 100 * ($4 - b[4]) / total,
+      100 * ($6 - b[6]) / total, 100 * ($9 - b[9]) / total, 100 * ($5 - b[5]) / total
+  }' /proc/stat
 }
 
 start_docker() {
@@ -369,7 +400,10 @@ run_django_suite() {
   local suite=$1
   install_host_packages true
   raise_open_file_limit
+  mark "host packages ready"
   start_docker
+  probe_host || true
+  mark "Docker ready"
   ensure_uv_and_python
   export_posthog_env
 
@@ -377,16 +411,20 @@ run_django_suite() {
   "${ROOT[@]}" install -m 0755 .github/scripts/signal-fanout /usr/local/bin/signal-fanout
   add_service_hosts
   start_compose_stack
+  mark "Compose start requested"
 
   uv sync --frozen --dev --python "$PYTHON_VERSION"
   if [[ "$suite" == "django-json" && -f products/canvas/packages/canvas_builder/package.json ]]; then
     npm ci --ignore-scripts --omit=dev --no-audit --no-fund --prefix products/canvas/packages/canvas_builder
   fi
   setup_needed_files
+  mark "Python environment ready"
   await_compose_start
   bin/ci-wait-for-docker wait || { tail -80 "$RUNNER_TEMP/compose-launch.log" >&2; exit 1; }
+  mark "Compose services healthy"
   prime_test_db
   link_temporal_servers
+  mark "test database ready"
 
   cp -a .cache/timings/.test_durations* . 2>/dev/null || true
 
@@ -397,7 +435,8 @@ run_django_suite() {
   local split_granularity=(--split-granularity=file)
   local pytest_args=(--snapshot-warn-unused)
   local junit="$OUT/junit.xml"
-  local rc=0
+  local rc=0 cpu_before
+  cpu_before=$(head -1 /proc/stat)
 
   set +e
   case "$suite" in
@@ -452,6 +491,8 @@ run_django_suite() {
       ;;
   esac
   set -e
+  mark "pytest finished (exit $rc)"
+  cpu_since "$cpu_before" || true
 
   if [[ "$rc" -eq 5 ]]; then
     echo "worker: no tests collected for shard $group/$splits"

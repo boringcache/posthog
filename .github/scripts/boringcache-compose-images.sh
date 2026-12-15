@@ -107,33 +107,57 @@ boringcache_bin() {
 }
 
 pull_one() {
-  local image=$1 path=$2 t0=$SECONDS output
-  if output=$(docker pull -q "$MIRROR/$path" 2>&1) && docker tag "$MIRROR/$path" "$image"; then
-    echo "registry: pulled $image in $((SECONDS - t0))s"
+  local image=$1 t0=$SECONDS path output="" source
+  if path=$(registry_path "$image") \
+    && output=$(docker pull -q "$MIRROR/$path" 2>&1) \
+    && docker tag "$MIRROR/$path" "$image"; then
+    echo "registry: pulled $image from $MIRROR in $((SECONDS - t0))s"
+    return 0
+  fi
+  if [[ -n "$output" ]]; then
+    echo "registry: $image not pulled from $MIRROR (${output##*$'\n'})"
+  fi
+  if source=$(pull_from_source "$image"); then
+    echo "registry: pulled $image from $source in $((SECONDS - t0))s"
   else
-    echo "registry: $image not pulled from $MIRROR (${output##*$'\n'}); Compose pulls it from its source"
+    echo "registry: $image not pulled; Compose pulls it from its source"
   fi
 }
 
-pull() {
-  local bc helper image path t0=$SECONDS count=0
-  if ! bc=$(boringcache_bin) || [[ -z "$bc" ]]; then
-    echo "registry: no boringcache executable on the worker; Compose pulls every image from its source"
-    return 0
+pull_from_source() {
+  local image=$1 host hub_path
+  host=$(upstream_host "$image")
+  if [[ -z "$host" && "$image" != *@* ]]; then
+    hub_path=$(registry_path "$image")
+    if docker pull -q "mirror.gcr.io/$hub_path" >/dev/null 2>&1 \
+      && docker tag "mirror.gcr.io/$hub_path" "$image"; then
+      echo mirror.gcr.io
+      return 0
+    fi
   fi
-  helper=$(mktemp -d)
-  ln -s "$bc" "$helper/docker-credential-boringcache"
-  printf '{"credHelpers":{"%s":"boringcache"}}\n' "${REGISTRY_HOST%/}" > "$helper/config.json"
-  export DOCKER_CONFIG="$helper" PATH="$helper:$PATH"
+  docker pull -q "$image" >/dev/null 2>&1 || return 1
+  echo "${host:-docker.io}"
+}
+
+pull() {
+  local bc helper image images t0=$SECONDS count=0
+  images=$(compose_images "$@") || return 0
+  if bc=$(boringcache_bin) && [[ -n "$bc" ]]; then
+    helper=$(mktemp -d)
+    ln -s "$bc" "$helper/docker-credential-boringcache"
+    printf '{"credHelpers":{"%s":"boringcache"}}\n' "${REGISTRY_HOST%/}" > "$helper/config.json"
+    export DOCKER_CONFIG="$helper" PATH="$helper:$PATH"
+  else
+    echo "registry: no boringcache executable on the worker; pulling from sources"
+  fi
   while read -r image; do
     [[ -n "$image" ]] || continue
-    path=$(registry_path "$image") || continue
     docker image inspect "$image" >/dev/null 2>&1 && continue
-    pull_one "$image" "$path" &
+    pull_one "$image" &
     count=$((count + 1))
-  done < <(compose_images "$@")
+  done <<< "$images"
   wait
-  echo "registry: $count Compose images from $MIRROR in $((SECONDS - t0))s"
+  echo "registry: finished $count Compose image pulls in $((SECONDS - t0))s"
 }
 
 case "$MODE" in

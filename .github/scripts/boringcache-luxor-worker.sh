@@ -93,7 +93,8 @@ install_host_packages() {
   elif [[ "$need_docker" == "true" ]]; then
     pkgs+=(docker.io docker-compose-v2)
   fi
-  if [[ "$cache_debs" != "true" ]] && compgen -G ".cache/tools/apt-debs/*.deb" >/dev/null 2>&1; then
+  # Only the sandbox image matches the cached package versions.
+  if [[ "$USING_CACHED_REPO" == "true" && "$cache_debs" != "true" ]] && compgen -G ".cache/tools/apt-debs/*.deb" >/dev/null 2>&1; then
     local t0=$SECONDS debs=() deb
     for deb in .cache/tools/apt-debs/*.deb; do
       if [[ "$host_docker" == "true" ]] && [[ "${deb##*/}" =~ ^(docker\.io|docker-compose-v2|containerd|runc)_ ]]; then

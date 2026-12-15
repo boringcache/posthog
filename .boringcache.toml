@@ -1,0 +1,50 @@
+workspace = "boringcache/posthog-pilot"
+
+[remotes.luxor]
+provider = "luxor"
+cpus = 4
+memory-mb = 16384
+disk-gb = 40
+max-workers = 12
+queue-shards = true
+fallback = "fail"
+
+[remotes.luxor.worker]
+timeout-seconds = 2700
+
+[entries.venv]
+tag = "posthog-luxor-91bf421c-venv"
+path = ".venv"
+no-platform = true
+
+[entries.tools]
+tag = "posthog-luxor-91bf421c-tools"
+path = ".cache/tools"
+no-platform = true
+
+[entries.schema]
+tag = "posthog-luxor-91bf421c-schema"
+path = ".cache/schema"
+no-platform = true
+
+[entries.temporal]
+tag = "posthog-luxor-91bf421c-temporal"
+path = ".cache/temporal"
+no-platform = true
+
+[entries.timings]
+tag = "posthog-luxor-91bf421c-timings"
+path = ".cache/timings"
+no-platform = true
+
+[profiles.prepare]
+entries = ["venv", "tools", "schema", "temporal"]
+outputs = ["test-results"]
+
+[profiles.backend]
+entries = ["venv", "tools", "schema", "temporal", "timings"]
+outputs = ["test-results"]
+
+[profiles.checks]
+entries = ["venv", "tools", "schema"]
+outputs = ["test-results"]

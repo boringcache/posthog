@@ -1,0 +1,485 @@
+name: Backend CI on Luxor
+
+on:
+  push:
+    branches:
+      - boringcache-luxor-ci
+  workflow_dispatch:
+    inputs:
+      suite:
+        description: Suite to run (all, django-core, django-json, django-legacy, django-temporal, product-tests, checks)
+        type: choice
+        options:
+          - all
+          - django-core
+          - django-json
+          - django-legacy
+          - django-temporal
+          - product-tests
+          - checks
+        default: all
+      shards_override:
+        description: Optional shard count override for smoke runs (blank uses upstream auto-balanced counts)
+        type: string
+        default: ''
+      force_prepare:
+        description: Rebuild prepared caches on Luxor even if cache entries already exist
+        type: boolean
+        default: false
+
+permissions: {}
+
+concurrency:
+  group: backend-ci-luxor-${{ github.ref }}-${{ inputs.suite || 'all' }}
+  cancel-in-progress: false
+
+jobs:
+  discover:
+    name: Discover upstream shard plan
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      actions: read
+      contents: read
+      id-token: write
+    outputs:
+      core_shards: ${{ steps.plan.outputs.core_shards }}
+      json_shards: ${{ steps.plan.outputs.json_shards }}
+      legacy_shards: ${{ steps.plan.outputs.legacy_shards }}
+      temporal_shards: ${{ steps.plan.outputs.temporal_shards }}
+      product_shards: ${{ steps.plan.outputs.product_shards }}
+      clickhouse_oldest: ${{ steps.plan.outputs.clickhouse_oldest }}
+      clickhouse_local: ${{ steps.plan.outputs.clickhouse_local }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-pnpm
+      - uses: ./.github/actions/setup-turbo
+      - uses: ./.github/actions/setup-uv
+        with:
+          enable-cache: false
+          save-cache: false
+      - name: Set up BoringCache
+        uses: boringcache/one@f3d11a0e2bc6ae4f35c2bf86fafa4b80e1ba3237 # v1.53.1
+        with:
+          mode: archive
+          cache-profiles: prepare
+          lookup-only: true
+          save: never
+          trust-policy: auto
+          fail-on-cache-error: true
+      - name: Compute upstream auto-balanced shard plan
+        id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          LEGACY_CHANGED: 'true'
+          SCHEMA_CHANGED: 'true'
+          SELECTION_APPLIES: 'false'
+          SELECTION_DISABLED: 'true'
+          RUN_NEW_EVENTS_SCHEMA: 'false'
+          SHARDS_OVERRIDE: ${{ inputs.shards_override }}
+        run: |
+          set -euo pipefail
+          run_id=$(gh run list --repo PostHog/posthog --workflow ci-backend-update-test-timing.yml \
+            --branch master --status success --limit 1 --json databaseId --jq '.[0].databaseId // empty')
+          if [[ -n "$run_id" ]]; then
+            echo "Downloading upstream test-durations from PostHog/posthog run $run_id"
+            gh run download "$run_id" --repo PostHog/posthog --name test-durations --dir .
+          else
+            echo "::warning::No upstream timing run found; using default shard sizing"
+          fi
+
+          result=$(node .github/scripts/turbo-discover.js)
+          mkdir -p .cache/timings
+          cp -a .test_durations* .cache/timings/ 2>/dev/null || true
+          jq -c '.matrix' <<< "$result" > .cache/timings/product-matrix.json
+
+          core_shards=$(jq -r '.django_shards.core // 10' <<< "$result")
+          json_shards=$(jq -r '.django_shards.json_targets // 14' <<< "$result")
+          legacy_shards=$(jq -r '.django_shards.core_poe // 3' <<< "$result")
+          temporal_shards=$(jq -r '.django_shards.temporal // 3' <<< "$result")
+          product_shards=$(jq -r '.matrix | length' <<< "$result")
+
+          if [[ -n "$SHARDS_OVERRIDE" ]]; then
+            [[ "$SHARDS_OVERRIDE" =~ ^[0-9]+$ ]] && (( SHARDS_OVERRIDE >= 1 ))
+            core_shards="$SHARDS_OVERRIDE"
+            json_shards="$SHARDS_OVERRIDE"
+            legacy_shards="$SHARDS_OVERRIDE"
+            temporal_shards="$SHARDS_OVERRIDE"
+            if (( product_shards > SHARDS_OVERRIDE )); then
+              product_shards="$SHARDS_OVERRIDE"
+            fi
+          fi
+
+          clickhouse_oldest=$(jq -er '.oldest_supported' .github/clickhouse-versions.json)
+          clickhouse_local=$(jq -er '.local' .github/clickhouse-versions.json)
+
+          {
+            echo "core_shards=$core_shards"
+            echo "json_shards=$json_shards"
+            echo "legacy_shards=$legacy_shards"
+            echo "temporal_shards=$temporal_shards"
+            echo "product_shards=$product_shards"
+            echo "clickhouse_oldest=$clickhouse_oldest"
+            echo "clickhouse_local=$clickhouse_local"
+          } >> "$GITHUB_OUTPUT"
+
+          echo "Upstream shard plan: core=$core_shards json=$json_shards legacy=$legacy_shards temporal=$temporal_shards products=$product_shards"
+          boringcache run --local --entry timings --no-git --skip-restore --write --force --fail-on-cache-error -- true
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: upstream-shard-plan
+          path: .cache/timings/
+          retention-days: 7
+
+  sdk-major-guard:
+    name: SDK major-version guard
+    if: github.event_name == 'push' || inputs.suite == 'all' || inputs.suite == 'checks'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - name: Check every SDK stays on its pinned major
+        run: python3 .github/scripts/check_sdk_majors.py
+
+  prepare:
+    name: Prepare shared caches on Luxor
+    needs: [discover]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - name: Set up BoringCache
+        uses: boringcache/one@f3d11a0e2bc6ae4f35c2bf86fafa4b80e1ba3237 # v1.53.1
+        with:
+          mode: archive
+          cache-profiles: prepare
+          lookup-only: true
+          save: never
+          trust-policy: auto
+          fail-on-cache-error: true
+      - name: Warm prepared caches on Luxor if missing
+        env:
+          LUXOR_API_KEY: ${{ secrets.LUXOR_API_KEY }}
+          CLICKHOUSE_SERVER_IMAGE: ${{ needs.discover.outputs.clickhouse_oldest }}
+          FORCE_PREPARE: ${{ inputs.force_prepare }}
+        run: |
+          set -euo pipefail
+          missing=false
+          for tag in posthog-luxor-91bf421c-venv posthog-luxor-91bf421c-tools posthog-luxor-91bf421c-schema posthog-luxor-91bf421c-temporal; do
+            status=$(boringcache check boringcache/posthog-pilot "$tag" --no-platform --json | jq -r '.results[0].status')
+            echo "cache $tag: $status"
+            if [[ "$status" != "hit" ]]; then
+              missing=true
+            fi
+          done
+          if [[ "$missing" == "true" || "$FORCE_PREPARE" == "true" ]]; then
+            boringcache run --profile prepare --remote luxor --no-git --write --force \
+              --fail-on-cache-error \
+              --checkout "https://github.com/$GITHUB_REPOSITORY.git" \
+              --env CLICKHOUSE_SERVER_IMAGE \
+              -- bash .github/scripts/boringcache-luxor-worker.sh prepare
+          else
+            echo "All prepared caches hit; skipping Luxor prepare run."
+          fi
+
+  django-core:
+    name: Django Core (${{ needs.discover.outputs.core_shards }} Luxor shards)
+    needs: [discover, prepare]
+    if: inputs.suite == 'all' || inputs.suite == 'django-core'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - uses: boringcache/one@f3d11a0e2bc6ae4f35c2bf86fafa4b80e1ba3237 # v1.53.1
+        with:
+          mode: archive
+          cache-profiles: backend
+          lookup-only: true
+          save: never
+          trust-policy: auto
+          fail-on-cache-error: true
+      - name: Run Django Core shards on Luxor
+        env:
+          LUXOR_API_KEY: ${{ secrets.LUXOR_API_KEY }}
+          CLICKHOUSE_SERVER_IMAGE: ${{ needs.discover.outputs.clickhouse_oldest }}
+          SHARDS: ${{ needs.discover.outputs.core_shards }}
+        run: |
+          set -euo pipefail
+          placement=(--shards "$SHARDS")
+          if [[ "$SHARDS" == "1" ]]; then placement=(--shard 1/1); fi
+          boringcache run --profile backend --remote luxor "${placement[@]}" \
+            --no-git --read-only --fail-on-cache-miss --fail-on-cache-error \
+            --checkout "https://github.com/$GITHUB_REPOSITORY.git" \
+            --env CLICKHOUSE_SERVER_IMAGE \
+            -- bash .github/scripts/boringcache-luxor-worker.sh django-core
+      - if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: results-django-core
+          path: |
+            boringcache-results/
+            test-results/
+          if-no-files-found: ignore
+          retention-days: 7
+
+  django-json:
+    name: Django JSON targets (${{ needs.discover.outputs.json_shards }} Luxor shards)
+    needs: [discover, prepare]
+    if: inputs.suite == 'all' || inputs.suite == 'django-json'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - uses: boringcache/one@f3d11a0e2bc6ae4f35c2bf86fafa4b80e1ba3237 # v1.53.1
+        with:
+          mode: archive
+          cache-profiles: backend
+          lookup-only: true
+          save: never
+          trust-policy: auto
+          fail-on-cache-error: true
+      - name: Run Django JSON target shards on Luxor
+        env:
+          LUXOR_API_KEY: ${{ secrets.LUXOR_API_KEY }}
+          CLICKHOUSE_SERVER_IMAGE: ${{ needs.discover.outputs.clickhouse_oldest }}
+          SHARDS: ${{ needs.discover.outputs.json_shards }}
+        run: |
+          set -euo pipefail
+          placement=(--shards "$SHARDS")
+          if [[ "$SHARDS" == "1" ]]; then placement=(--shard 1/1); fi
+          boringcache run --profile backend --remote luxor "${placement[@]}" \
+            --no-git --read-only --fail-on-cache-miss --fail-on-cache-error \
+            --checkout "https://github.com/$GITHUB_REPOSITORY.git" \
+            --env CLICKHOUSE_SERVER_IMAGE \
+            -- bash .github/scripts/boringcache-luxor-worker.sh django-json
+      - if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: results-django-json
+          path: |
+            boringcache-results/
+            test-results/
+          if-no-files-found: ignore
+          retention-days: 7
+
+  django-legacy:
+    name: Django Legacy PoE (${{ needs.discover.outputs.legacy_shards }} Luxor shards)
+    needs: [discover, prepare]
+    if: inputs.suite == 'all' || inputs.suite == 'django-legacy'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - uses: boringcache/one@f3d11a0e2bc6ae4f35c2bf86fafa4b80e1ba3237 # v1.53.1
+        with:
+          mode: archive
+          cache-profiles: backend
+          lookup-only: true
+          save: never
+          trust-policy: auto
+          fail-on-cache-error: true
+      - name: Run Django Legacy PoE shards on Luxor
+        env:
+          LUXOR_API_KEY: ${{ secrets.LUXOR_API_KEY }}
+          CLICKHOUSE_SERVER_IMAGE: ${{ needs.discover.outputs.clickhouse_oldest }}
+          SHARDS: ${{ needs.discover.outputs.legacy_shards }}
+        run: |
+          set -euo pipefail
+          placement=(--shards "$SHARDS")
+          if [[ "$SHARDS" == "1" ]]; then placement=(--shard 1/1); fi
+          boringcache run --profile backend --remote luxor "${placement[@]}" \
+            --no-git --read-only --fail-on-cache-miss --fail-on-cache-error \
+            --checkout "https://github.com/$GITHUB_REPOSITORY.git" \
+            --env CLICKHOUSE_SERVER_IMAGE \
+            -- bash .github/scripts/boringcache-luxor-worker.sh django-legacy
+      - if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: results-django-legacy
+          path: |
+            boringcache-results/
+            test-results/
+          if-no-files-found: ignore
+          retention-days: 7
+
+  django-temporal:
+    name: Django Temporal (${{ needs.discover.outputs.temporal_shards }} Luxor shards)
+    needs: [discover, prepare]
+    if: inputs.suite == 'all' || inputs.suite == 'django-temporal'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - uses: boringcache/one@f3d11a0e2bc6ae4f35c2bf86fafa4b80e1ba3237 # v1.53.1
+        with:
+          mode: archive
+          cache-profiles: backend
+          lookup-only: true
+          save: never
+          trust-policy: auto
+          fail-on-cache-error: true
+      - name: Run Django Temporal shards on Luxor
+        env:
+          LUXOR_API_KEY: ${{ secrets.LUXOR_API_KEY }}
+          CLICKHOUSE_SERVER_IMAGE: ${{ needs.discover.outputs.clickhouse_oldest }}
+          SHARDS: ${{ needs.discover.outputs.temporal_shards }}
+        run: |
+          set -euo pipefail
+          placement=(--shards "$SHARDS")
+          if [[ "$SHARDS" == "1" ]]; then placement=(--shard 1/1); fi
+          boringcache run --profile backend --remote luxor "${placement[@]}" \
+            --no-git --read-only --fail-on-cache-miss --fail-on-cache-error \
+            --checkout "https://github.com/$GITHUB_REPOSITORY.git" \
+            --env CLICKHOUSE_SERVER_IMAGE \
+            -- bash .github/scripts/boringcache-luxor-worker.sh django-temporal
+      - if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: results-django-temporal
+          path: |
+            boringcache-results/
+            test-results/
+          if-no-files-found: ignore
+          retention-days: 7
+
+  product-tests:
+    name: Product tests (${{ needs.discover.outputs.product_shards }} Luxor shards)
+    needs: [discover, prepare]
+    if: inputs.suite == 'all' || inputs.suite == 'product-tests'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - uses: boringcache/one@f3d11a0e2bc6ae4f35c2bf86fafa4b80e1ba3237 # v1.53.1
+        with:
+          mode: archive
+          cache-profiles: backend
+          lookup-only: true
+          save: never
+          trust-policy: auto
+          fail-on-cache-error: true
+      - name: Run upstream auto-balanced Product test shards on Luxor
+        env:
+          LUXOR_API_KEY: ${{ secrets.LUXOR_API_KEY }}
+          CLICKHOUSE_SERVER_IMAGE: ${{ needs.discover.outputs.clickhouse_local }}
+          SHARDS: ${{ needs.discover.outputs.product_shards }}
+        run: |
+          set -euo pipefail
+          placement=(--shards "$SHARDS")
+          if [[ "$SHARDS" == "1" ]]; then placement=(--shard 1/1); fi
+          boringcache run --profile backend --remote luxor "${placement[@]}" \
+            --no-git --read-only --fail-on-cache-miss --fail-on-cache-error \
+            --checkout "https://github.com/$GITHUB_REPOSITORY.git" \
+            --env CLICKHOUSE_SERVER_IMAGE \
+            -- bash .github/scripts/boringcache-luxor-worker.sh product-tests
+      - if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: results-product-tests
+          path: |
+            boringcache-results/
+            test-results/
+          if-no-files-found: ignore
+          retention-days: 7
+
+  checks:
+    name: Backend checks (${{ matrix.check }})
+    needs: [discover, prepare]
+    if: inputs.suite == 'all' || inputs.suite == 'checks'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      id-token: write
+    strategy:
+      fail-fast: false
+      matrix:
+        check: [repo-checks, check-migrations]
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - uses: boringcache/one@f3d11a0e2bc6ae4f35c2bf86fafa4b80e1ba3237 # v1.53.1
+        with:
+          mode: archive
+          cache-profiles: checks
+          lookup-only: true
+          save: never
+          trust-policy: auto
+          fail-on-cache-error: true
+      - name: Run ${{ matrix.check }} on Luxor
+        env:
+          LUXOR_API_KEY: ${{ secrets.LUXOR_API_KEY }}
+          CLICKHOUSE_SERVER_IMAGE: ${{ needs.discover.outputs.clickhouse_oldest }}
+          CHECK_MODE: ${{ matrix.check }}
+        run: |
+          set -euo pipefail
+          boringcache run --profile checks --remote luxor \
+            --no-git --read-only --fail-on-cache-miss --fail-on-cache-error \
+            --checkout "https://github.com/$GITHUB_REPOSITORY.git" \
+            --env CLICKHOUSE_SERVER_IMAGE \
+            -- bash .github/scripts/boringcache-luxor-worker.sh "$CHECK_MODE"
+
+  django_tests:
+    name: Backend CI Pass
+    needs:
+      - discover
+      - sdk-major-guard
+      - prepare
+      - django-core
+      - django-json
+      - django-legacy
+      - django-temporal
+      - product-tests
+      - checks
+    if: always() && !cancelled()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Verify selected jobs succeeded
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+        run: |
+          set -euo pipefail
+          jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<< "$RESULTS" | tee -a "$GITHUB_STEP_SUMMARY"
+          if jq -e '[.[] | .result | select(. != "success" and . != "skipped")] | length > 0' <<< "$RESULTS" >/dev/null; then
+            echo "::error::One or more Backend CI jobs failed"
+            exit 1
+          fi

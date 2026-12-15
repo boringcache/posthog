@@ -19,7 +19,7 @@ if [[ -d "$LAUNCH_DIR/repo" ]]; then
     rm -rf "$LAUNCH_DIR/repo/.venv"
     mv "$LAUNCH_DIR/state/venv" "$LAUNCH_DIR/repo/.venv"
   fi
-  for d in tools schema temporal docker-images timings; do
+  for d in tools schema temporal timings; do
     if [[ -d "$LAUNCH_DIR/state/$d" ]]; then
       rm -rf "$LAUNCH_DIR/repo/.cache/$d"
       mv "$LAUNCH_DIR/state/$d" "$LAUNCH_DIR/repo/.cache/$d"
@@ -47,6 +47,7 @@ fi
 
 DOCKERD_PID=""
 cleanup() {
+  cp -f "${RUNNER_TEMP:-/nonexistent}/compose-launch.log" "$OUT/compose-launch.log" 2>/dev/null || true
   if command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1; then
     docker compose -p "${COMPOSE_PROJECT_NAME:-posthog}" down -v --remove-orphans >/dev/null 2>&1 || true
   fi
@@ -143,12 +144,27 @@ start_docker() {
   docker compose version
 }
 
-load_cached_docker_images() {
-  if [[ -s ".cache/docker-images/stack.tar" ]]; then
-    local t0=$SECONDS
-    docker load -q -i ".cache/docker-images/stack.tar" >/dev/null
-    rm -f ".cache/docker-images/stack.tar"
-    echo "worker: loaded cached Docker images in $((SECONDS - t0))s"
+pull_registry_images() {
+  bash .github/scripts/boringcache-compose-images.sh pull "$@" || true
+}
+
+COMPOSE_STARTER_PID=""
+start_compose_stack() {
+  (
+    pull_registry_images
+    bin/ci-wait-for-docker launch --background --down-all-profiles
+  ) </dev/null >"$RUNNER_TEMP/compose-launch.log" 2>&1 &
+  COMPOSE_STARTER_PID=$!
+}
+
+await_compose_start() {
+  local t0=$SECONDS rc=0
+  wait "$COMPOSE_STARTER_PID" || rc=$?
+  grep '^registry: ' "$RUNNER_TEMP/compose-launch.log" || true
+  echo "worker: waited $((SECONDS - t0))s for registry pulls and Compose launch to start"
+  if (( rc != 0 )); then
+    tail -80 "$RUNNER_TEMP/compose-launch.log" >&2
+    exit "$rc"
   fi
 }
 
@@ -270,7 +286,7 @@ prepare_cache() {
   ensure_uv_and_python
   export_posthog_env
 
-  mkdir -p .cache/tools/bin .cache/tools/share .cache/schema .cache/temporal .cache/docker-images
+  mkdir -p .cache/tools/bin .cache/tools/share .cache/schema .cache/temporal
 
   uv sync --frozen --dev --python "$PYTHON_VERSION"
 
@@ -336,6 +352,7 @@ prepare_cache() {
   add_service_hosts
 
   if [[ ! -s ".cache/schema/schema-latest.sql.gz" ]]; then
+    pull_registry_images db redis7 clickhouse
     bin/ci-wait-for-docker launch --down db redis7 clickhouse
     bin/ci-wait-for-docker wait --only db redis7 clickhouse
     python manage.py migrate
@@ -353,20 +370,20 @@ run_django_suite() {
   install_host_packages true
   raise_open_file_limit
   start_docker
-  load_cached_docker_images
   ensure_uv_and_python
   export_posthog_env
 
   export CLICKHOUSE_SERVER_IMAGE="${CLICKHOUSE_SERVER_IMAGE:-$(jq -er .oldest_supported .github/clickhouse-versions.json)}"
   "${ROOT[@]}" install -m 0755 .github/scripts/signal-fanout /usr/local/bin/signal-fanout
   add_service_hosts
-  nohup bin/ci-wait-for-docker launch --background --down-all-profiles </dev/null >"$RUNNER_TEMP/compose-launch.log" 2>&1
+  start_compose_stack
 
   uv sync --frozen --dev --python "$PYTHON_VERSION"
   if [[ "$suite" == "django-json" && -f products/canvas/packages/canvas_builder/package.json ]]; then
     npm ci --ignore-scripts --omit=dev --no-audit --no-fund --prefix products/canvas/packages/canvas_builder
   fi
   setup_needed_files
+  await_compose_start
   bin/ci-wait-for-docker wait || { tail -80 "$RUNNER_TEMP/compose-launch.log" >&2; exit 1; }
   prime_test_db
   link_temporal_servers
@@ -447,7 +464,6 @@ run_product_tests() {
   install_host_packages true
   raise_open_file_limit
   start_docker
-  load_cached_docker_images
   ensure_uv_and_python
   export_posthog_env
 
@@ -459,13 +475,14 @@ run_product_tests() {
   echo "worker: product group $(jq -r '.group' <<< "$row") (shard ${BORINGCACHE_SHARD_NUMBER:-1}/${BORINGCACHE_SHARD_COUNT:-1})"
 
   add_service_hosts
-  nohup bin/ci-wait-for-docker launch --background --down-all-profiles </dev/null >"$RUNNER_TEMP/compose-launch.log" 2>&1
+  start_compose_stack
 
   uv sync --frozen --dev --python "$PYTHON_VERSION"
   if jq -e '.legs[].cwd | select(. == "products/canvas")' <<< "$row" >/dev/null && [[ -f products/canvas/packages/canvas_builder/package.json ]]; then
     npm ci --ignore-scripts --omit=dev --no-audit --no-fund --prefix products/canvas/packages/canvas_builder
   fi
   setup_needed_files
+  await_compose_start
   bin/ci-wait-for-docker wait || { tail -80 "$RUNNER_TEMP/compose-launch.log" >&2; exit 1; }
   prime_test_db
   bin/wait-for-docker temporal
@@ -520,11 +537,11 @@ run_check_migrations() {
   install_host_packages true
   raise_open_file_limit
   start_docker
-  load_cached_docker_images
   ensure_uv_and_python
   export_posthog_env
   export CLICKHOUSE_SERVER_IMAGE="${CLICKHOUSE_SERVER_IMAGE:-$(jq -er .oldest_supported .github/clickhouse-versions.json)}"
   add_service_hosts
+  pull_registry_images db redis7 clickhouse
   bin/ci-wait-for-docker launch --down db redis7 clickhouse
   bin/ci-wait-for-docker wait --only db redis7 clickhouse
   uv sync --frozen --dev --python "$PYTHON_VERSION"

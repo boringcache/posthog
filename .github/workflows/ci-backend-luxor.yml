@@ -190,6 +190,10 @@ jobs:
           sparse-checkout: |
             .boringcache.toml
             .github/scripts/boringcache-luxor-worker.sh
+            .github/scripts/boringcache-compose-images.sh
+            docker-compose.base.yml
+            docker-compose.dev.yml
+            docker-compose.profiles.yml
           sparse-checkout-cone-mode: false
       - name: Prepare minimal Luxor launch directory
         env:
@@ -212,6 +216,21 @@ jobs:
           save: never
           trust-policy: auto
           fail-on-cache-error: true
+      - name: Publish Compose images to BoringCache Registry if missing
+        continue-on-error: true
+        env:
+          COMPOSE_PROJECT_NAME: posthog
+          COMPOSE_PROFILES: temporal,azure
+          COMPOSE_FILE: docker-compose.dev.yml:docker-compose.profiles.yml
+          CLICKHOUSE_OLDEST: ${{ needs.discover.outputs.clickhouse_oldest }}
+          CLICKHOUSE_LOCAL: ${{ needs.discover.outputs.clickhouse_local }}
+          FORCE_PUBLISH: ${{ inputs.force_prepare }}
+        run: |
+          set -euo pipefail
+          CLICKHOUSE_SERVER_IMAGE="$CLICKHOUSE_OLDEST" bash .github/scripts/boringcache-compose-images.sh publish
+          if [[ "$CLICKHOUSE_LOCAL" != "$CLICKHOUSE_OLDEST" ]]; then
+            CLICKHOUSE_SERVER_IMAGE="$CLICKHOUSE_LOCAL" bash .github/scripts/boringcache-compose-images.sh publish clickhouse
+          fi
       - name: Warm prepared caches on Luxor if missing
         working-directory: ${{ runner.temp }}/bc-launch
         env:

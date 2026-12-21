@@ -139,7 +139,7 @@ dependencies = [
     "semantic-version==2.10.0",
     "simple-salesforce~=1.12.10",
     "slack-sdk==3.46.0",
-    "snowflake-connector-python==4.7.5",
+    "snowflake-connector-python==4.8.1",
     "social-auth-app-django~=5.9.0",
     "social-auth-core~=4.9.0",
     "django-scim2==0.23.0",

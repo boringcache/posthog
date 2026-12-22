@@ -13,7 +13,7 @@
         "kea-loaders": "catalog:",
         "kea-router": "catalog:",
         "kea-subscriptions": "catalog:",
-        "papaparse": "^5.5.4",
+        "papaparse": "^5.7.1",
         "posthog-js": "catalog:",
         "use-debounce": "catalog:",
         "zod": "^4.0.0"

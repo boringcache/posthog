@@ -12,7 +12,7 @@
     },
     "dependencies": {
         "@actions/expressions": "0.3.61",
-        "js-yaml": "^4.1.0"
+        "js-yaml": "^4.3.3"
     },
     "devDependencies": {
         "@types/js-yaml": "^4.0.9",
